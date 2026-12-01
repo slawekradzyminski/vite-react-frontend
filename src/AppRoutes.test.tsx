@@ -40,6 +40,8 @@ vi.mock('./pages/traffic/trafficPage', () => ({ TrafficMonitorPage: () => 'page:
 vi.mock('./features/webmcp/WebMcpPage', () => ({ WebMcpPage: () => 'page:WebMcp' }));
 vi.mock('./pages/returns/myReturnsPage', () => ({ MyReturnsPage: () => 'page:MyReturns' }));
 vi.mock('./pages/warehouse/warehousePage', () => ({ WarehousePage: () => 'page:Warehouse' }));
+vi.mock('./pages/orders/orderDeliveryPage', () => ({ OrderDeliveryPage: () => 'page:OrderDelivery' }));
+vi.mock('./pages/deliveries/deliveriesPage', () => ({ DeliveriesPage: () => 'page:Deliveries' }));
 vi.mock('./pages/admin/returnsPage', () => ({ AdminReturnsPage: () => 'page:AdminReturns' }));
 vi.mock('./pages/admin/purchasingPage', () => ({ AdminPurchasingPage: () => 'page:AdminPurchasing' }));
 vi.mock('./pages/orders/orderPaymentPage', () => ({ OrderPaymentPage: () => 'page:OrderPayment' }));
@@ -76,6 +78,7 @@ const signedInRoutes: Array<[string, string]> = [
   ['/orders', 'page:Profile'],
   ['/orders/3', 'page:OrderDetails'],
   ['/orders/3/pay', 'page:OrderPayment'],
+  ['/orders/3/delivery', 'page:OrderDelivery'],
   ['/account/loyalty', 'page:Loyalty'],
   ['/traffic', 'page:TrafficMonitor'],
   ['/account/webhooks', 'page:Webhooks'],
@@ -97,6 +100,7 @@ const adminRoutes: Array<[string, string]> = [
   ['/admin/currencies', 'page:AdminCurrencies'],
   ['/admin/payments', 'page:AdminPayments'],
   ['/admin/webhooks', 'page:AdminWebhooks'],
+  ['/deliveries', 'page:Deliveries'],
 ];
 
 const meResponse = (roles: string[]) =>

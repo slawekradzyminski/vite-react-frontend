@@ -31,6 +31,7 @@ import {
   warehouse,
   webhookInboxes,
   webhooks,
+  refreshSession,
 } from './api';
 import { getApiBaseUrl, getNotificationApiBaseUrl, getPaymentApiBaseUrl, getWarehouseApiBaseUrl } from './runtimeConfig';
 import { Role } from '../types/auth';
@@ -1857,5 +1858,57 @@ describe('cart API pending writes', () => {
 
     // then
     expect(pendingWriteCount()).toBe(0);
+  });
+
+  describe('refreshSession (for micro-frontends)', () => {
+    const withLocation = async (run: () => Promise<void>) => {
+      const originalLocation = window.location;
+      Object.defineProperty(window, 'location', { configurable: true, value: { href: 'http://localhost/' } as Location });
+      try {
+        await run();
+      } finally {
+        Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+      }
+    };
+
+    afterEach(() => {
+      localStorage.clear();
+      vi.restoreAllMocks();
+    });
+
+    it('stores the refreshed tokens', async () => {
+      localStorage.setItem('token', 'expired');
+      localStorage.setItem('refreshToken', 'refresh-1');
+      vi.spyOn(auth, 'refresh').mockResolvedValue({ data: { token: 'fresh', refreshToken: 'refresh-2' } } as any);
+      await expect(refreshSession()).resolves.toBe(true);
+      expect(localStorage.getItem('token')).toBe('fresh');
+      expect(localStorage.getItem('refreshToken')).toBe('refresh-2');
+    });
+
+    it('signs out when the refresh token is rejected or missing', async () => {
+      await withLocation(async () => {
+        localStorage.setItem('token', 'expired');
+        localStorage.setItem('refreshToken', 'refresh-1');
+        vi.spyOn(auth, 'refresh').mockRejectedValue(refreshRejection('Invalid refresh token'));
+        await expect(refreshSession()).resolves.toBe(false);
+        expect(localStorage.getItem('token')).toBeNull();
+        expect(window.location.href).toBe('/login');
+      });
+      await withLocation(async () => {
+        await expect(refreshSession()).resolves.toBe(false);
+        expect(window.location.href).toBe('/login');
+      });
+    });
+
+    it('keeps the session when the refresh fails for another reason', async () => {
+      await withLocation(async () => {
+        localStorage.setItem('token', 'expired');
+        localStorage.setItem('refreshToken', 'refresh-1');
+        vi.spyOn(auth, 'refresh').mockRejectedValue(refreshRejection('Service unavailable', 503));
+        await expect(refreshSession()).resolves.toBe(false);
+        expect(localStorage.getItem('refreshToken')).toBe('refresh-1');
+        expect(window.location.href).toBe('http://localhost/');
+      });
+    });
   });
 });

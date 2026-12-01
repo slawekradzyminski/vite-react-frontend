@@ -542,6 +542,26 @@ describe('Navigation', () => {
       expect(screen.queryByText('Admin')).not.toBeInTheDocument();
     });
 
+    it('shows the deliveries list to warehouse staff and admins, not to clients', async () => {
+      signInAs([Role.WAREHOUSE]);
+      const view = renderNavigation();
+      expect(await screen.findByText('Deliveries')).toHaveAttribute('href', '/deliveries');
+      view.unmount();
+
+      signInAs([Role.CLIENT]);
+      renderNavigation();
+      expect(await screen.findByTestId('logout-button')).toBeInTheDocument();
+      expect(screen.queryByText('Deliveries')).not.toBeInTheDocument();
+    });
+
+    it('hides the deliveries list when a build disables delivery-service', async () => {
+      vi.stubEnv('VITE_DELIVERY_ENABLED', 'false');
+      signInAs([Role.ADMIN]);
+      renderNavigation();
+      expect(await screen.findByTestId('logout-button')).toBeInTheDocument();
+      expect(screen.queryByText('Deliveries')).not.toBeInTheDocument();
+    });
+
     it('keeps the warehouse board from clients', async () => {
       signInAs([Role.CLIENT]);
 

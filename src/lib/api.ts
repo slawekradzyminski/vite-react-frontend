@@ -222,12 +222,33 @@ const redirectToLogin = () => {
   window.location.href = '/login';
 };
 
+
 // Only the refresh endpoint's own rejection proves the refresh token is no longer valid. A
 // network error, a timeout or a 5xx says nothing about it, so the tokens are kept and the
 // request fails like any other.
 const REFRESH_TOKEN_REJECTED: readonly (number | undefined)[] = [400, 401, 403];
 const isRefreshTokenRejected = (error: unknown) =>
   REFRESH_TOKEN_REJECTED.includes((error as { response?: { status?: number } } | null | undefined)?.response?.status);
+
+// For code outside the axios instances (micro-frontends): refreshes the access token with the
+// shared single-flight refresh. Resolves true when a new token is stored. A rejected refresh
+// token ends the session as it does for every API call; any other failure keeps the tokens.
+export const refreshSession = async (): Promise<boolean> => {
+  const refreshToken = authStorage.getRefreshToken();
+  if (!refreshToken) {
+    redirectToLogin();
+    return false;
+  }
+  try {
+    await enqueueRefresh(refreshToken);
+    return true;
+  } catch (error) {
+    if (isRefreshTokenRejected(error)) {
+      redirectToLogin();
+    }
+    return false;
+  }
+};
 
 // Applied to every instance so each one sends the session and bearer headers and retries
 // its own requests after a shared token refresh. Only a 401 ends the session. A 403 is a
