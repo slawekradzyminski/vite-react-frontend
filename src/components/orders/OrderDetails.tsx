@@ -1,7 +1,7 @@
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { OrderFulfilment } from './OrderFulfilment';
 import { OrderVat } from './OrderVat';
-import { isWarehouseEnabled } from '../../lib/runtimeConfig';
+import { isDeliveryEnabled, isWarehouseEnabled } from '../../lib/runtimeConfig';
 import { commerceTransport } from '../../lib/commerceTransport';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminOrders, orders } from '../../lib/api';
@@ -252,6 +252,17 @@ export const OrderDetails = () => {
 
       {/* Warehouse tracking and returns are REST-only; GraphQL mode keeps every storefront call on /graphql. */}
       {isWarehouseEnabled() && commerceTransport === 'rest' && <OrderFulfilment order={order} />}
+
+      {/* delivery-service books a delivery once the order is paid; its page is a micro-frontend. */}
+      {isDeliveryEnabled() && commerceTransport === 'rest' && order.status !== 'PENDING' && (
+        <Link
+          to={`/orders/${order.id}/delivery`}
+          className="self-start text-sm font-medium text-slate-700 underline underline-offset-4 hover:text-slate-950"
+          data-testid="order-details-delivery-link"
+        >
+          Courier delivery status
+        </Link>
+      )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="order-details-actions">
         {order.status === 'PENDING' && (

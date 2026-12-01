@@ -6,7 +6,7 @@ import { auth, cart } from '../../lib/api';
 import { Button } from '../ui/button';
 import { authStorage } from '../../lib/authStorage';
 import { hasRole } from '../../lib/roles';
-import { isWarehouseEnabled } from '../../lib/runtimeConfig';
+import { isDeliveryEnabled, isWarehouseEnabled } from '../../lib/runtimeConfig';
 import { brandMarkSrc } from '../../lib/brandingAssets';
 import { CommerceTransportSelector } from './CommerceTransportSelector';
 import { CurrencySelector } from './CurrencySelector';
@@ -97,6 +97,7 @@ export function Navigation() {
   const isWarehouse = hasRole(user?.data?.roles, 'WAREHOUSE');
   const staffMenuItems = [
     ...(isWarehouseEnabled() && (isAdmin || isWarehouse) ? [{ label: 'Warehouse', path: '/warehouse' }] : []),
+    ...(isDeliveryEnabled() && (isAdmin || isWarehouse) ? [{ label: 'Deliveries', path: '/deliveries' }] : []),
     ...(isAdmin ? [{ label: 'Admin', path: '/admin' }] : []),
   ];
 

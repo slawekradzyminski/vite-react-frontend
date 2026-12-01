@@ -36,6 +36,12 @@ This section points other automation or human teammates to the right document fo
 - [`src/types/apiContract.test.ts`](./src/types/apiContract.test.ts) checks the hand-written types in `src/types` against the snapshots at compile time. Add a mapping there when you add an API type.
 - Playwright mocks serve bodies through [`e2e/mocks/backendContract.ts`](./e2e/mocks/backendContract.ts), so a mock cannot invent fields the backend does not send; warehouse, payment and notification-service mocks use `warehouseContract.ts`, `fulfillWithPaymentSchema` and `notificationContract.ts`. Type new mocks the same way.
 
+## Micro-frontends
+
+- The delivery screens (`/orders/:id/delivery`, `/deliveries`) are not built here: delivery-service serves two custom elements at `/mfe/delivery/remote.js` ([delivery-service-rs](https://github.com/slawekradzyminski/delivery-service-rs), `mfe/`). [`RemoteElement`](./src/components/microfrontends/RemoteElement.tsx) loads that module at run time, creates the element and passes `apiBaseUrl` and `getAccessToken`; on `delivery:unauthorized` it refreshes the session (`refreshSession` in `src/lib/api.ts`) and calls the element's `reload()`, and `delivery:navigate` becomes a router navigation. When the module cannot be loaded the page shows a notice and the rest of the app is unaffected.
+- `VITE_DELIVERY_ENABLED=false` hides the screens; `VITE_DELIVERY_API_BASE_URL` and `VITE_DELIVERY_MFE_URL` point at a directly running delivery-service (both default to the API origin).
+- The elements render in an open shadow root with their own `data-testid`s (`delivery-*`); Playwright locators reach them, Testing Library queries on the shell do not.
+
 ## LLM implementation notes
 
 - [`docs/function-calling-flow.md`](./docs/function-calling-flow.md) – diagrams the message flow for chat, generate, and tool calling, which helps when triaging SSE events or tool payloads.

@@ -6,6 +6,9 @@ import {
   getPaymentApiBaseUrl,
   getWarehouseApiBaseUrl,
   isPaymentEnabled,
+  isDeliveryEnabled,
+  getDeliveryApiBaseUrl,
+  getDeliveryMfeUrl,
   isWarehouseEnabled,
 } from './runtimeConfig';
 
@@ -214,6 +217,32 @@ describe('runtimeConfig', () => {
     it('follows the backend during local vite development and same-origin builds', () => {
       expect(getNotificationApiBaseUrl({ DEV: true }, production)).toBe('http://localhost:4001');
       expect(getNotificationApiBaseUrl({ DEV: false }, production)).toBe('https://awesome.byst.re');
+    });
+  });
+  describe('delivery micro-frontend', () => {
+    const location = { origin: 'https://shop.example' };
+
+    it('is on unless a build turns it off', () => {
+      expect(isDeliveryEnabled({})).toBe(true);
+      expect(isDeliveryEnabled({ VITE_DELIVERY_ENABLED: 'true' })).toBe(true);
+      expect(isDeliveryEnabled({ VITE_DELIVERY_ENABLED: ' FALSE ' })).toBe(false);
+      expect(isDeliveryEnabled({ VITE_WAREHOUSE_ENABLED: 'false' })).toBe(true);
+    });
+
+    it('shares the API origin unless a delivery origin is configured', () => {
+      expect(getDeliveryApiBaseUrl({}, location)).toBe('https://shop.example');
+      expect(getDeliveryApiBaseUrl({ VITE_API_BASE_URL: 'https://api.example/' }, location)).toBe('https://api.example');
+      expect(getDeliveryApiBaseUrl({ VITE_DELIVERY_API_BASE_URL: ' http://localhost:4006/ ' }, location)).toBe('http://localhost:4006');
+    });
+
+    it('loads the remote module from delivery-service unless another URL is configured', () => {
+      expect(getDeliveryMfeUrl({}, location)).toBe('https://shop.example/mfe/delivery/remote.js');
+      expect(getDeliveryMfeUrl({ VITE_DELIVERY_API_BASE_URL: 'http://localhost:4006' }, location)).toBe(
+        'http://localhost:4006/mfe/delivery/remote.js',
+      );
+      expect(getDeliveryMfeUrl({ VITE_DELIVERY_MFE_URL: ' http://localhost:5174/src/remote.ts ' }, location)).toBe(
+        'http://localhost:5174/src/remote.ts',
+      );
     });
   });
 });

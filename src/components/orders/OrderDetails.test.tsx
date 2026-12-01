@@ -236,6 +236,32 @@ describe('OrderDetails', () => {
     });
   });
 
+  describe('courier delivery link', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it('links a paid order to its delivery page', async () => {
+      vi.mocked(orders.getOrderById).mockResolvedValueOnce(createOrderResponse({ status: 'PAID' }));
+      renderWithProviders();
+      expect(await screen.findByTestId('order-details-delivery-link')).toHaveAttribute('href', '/orders/1/delivery');
+    });
+
+    it('has no delivery link before payment', async () => {
+      renderWithProviders();
+      expect(await screen.findByText('Order #1')).toBeInTheDocument();
+      expect(screen.queryByTestId('order-details-delivery-link')).not.toBeInTheDocument();
+    });
+
+    it('has no delivery link when a build disables delivery-service', async () => {
+      vi.stubEnv('VITE_DELIVERY_ENABLED', 'false');
+      vi.mocked(orders.getOrderById).mockResolvedValueOnce(createOrderResponse({ status: 'PAID' }));
+      renderWithProviders();
+      expect(await screen.findByText('Order #1')).toBeInTheDocument();
+      expect(screen.queryByTestId('order-details-delivery-link')).not.toBeInTheDocument();
+    });
+  });
+
   it('shows the VAT contained in the total', async () => {
     // given
     vi.mocked(orders.getOrderById).mockResolvedValueOnce(createOrderResponse({ taxRate: 23, taxAmount: 7.48, netAmount: 32.5, taxCountry: 'PL' }));

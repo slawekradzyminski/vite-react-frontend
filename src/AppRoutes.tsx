@@ -45,7 +45,9 @@ import { AdminCurrenciesPage } from './pages/admin/currenciesPage';
 import { AdminPaymentsPage } from './pages/admin/paymentsPage';
 import { AdminWebhooksPage } from './pages/admin/webhooksPage';
 import { NotFoundPage } from './pages/notFound/notFoundPage';
-import { isPaymentEnabled, isWarehouseEnabled } from './lib/runtimeConfig';
+import { OrderDeliveryPage } from './pages/orders/orderDeliveryPage';
+import { DeliveriesPage } from './pages/deliveries/deliveriesPage';
+import { isDeliveryEnabled, isPaymentEnabled, isWarehouseEnabled } from './lib/runtimeConfig';
 
 export function AppRoutes() {
   return (
@@ -251,6 +253,13 @@ export function AppRoutes() {
       <Route path="/account/loyalty" element={<ProtectedRoute><LoyaltyPage /></ProtectedRoute>} />
       {/* Served by payment-service; hidden when a build sets VITE_PAYMENT_ENABLED=false. */}
       {isPaymentEnabled() && <Route path="/orders/:id/pay" element={<ProtectedRoute><OrderPaymentPage /></ProtectedRoute>} />}
+      {/* Rendered by delivery-service's micro-frontend; hidden when a build sets VITE_DELIVERY_ENABLED=false. */}
+      {isDeliveryEnabled() && (
+        <>
+          <Route path="/orders/:id/delivery" element={<ProtectedRoute><OrderDeliveryPage /></ProtectedRoute>} />
+          <Route path="/deliveries" element={<ProtectedRoute requiredRole={['ADMIN', 'WAREHOUSE']}><DeliveriesPage /></ProtectedRoute>} />
+        </>
+      )}
       <Route path="/admin/coupons" element={<ProtectedRoute requiredRole="ADMIN"><AdminCouponsPage /></ProtectedRoute>} />
       <Route path="/admin/reviews" element={<ProtectedRoute requiredRole="ADMIN"><AdminReviewsPage /></ProtectedRoute>} />
       {/* Served by warehouse-service; hidden when a build sets VITE_WAREHOUSE_ENABLED=false. */}
