@@ -16,7 +16,7 @@ Key endpoints:
 - Swagger UI: `http://localhost:4001/swagger-ui/index.html` - Interactive API explorer
 
 ## Docker Configuration
-`docker-compose.yml` is the CI and Playwright stack (backend, warehouse, payment and notification services, Ollama mock and a gateway on port 8081). Container logs provide valuable debugging information for backend services.
+`docker-compose.yml` is the CI and Playwright stack (backend, warehouse, payment, notification, llm and delivery services, Ollama mock and a gateway on port 8081). Container logs provide valuable debugging information for backend services.
 
 Common Docker commands:
 ```bash

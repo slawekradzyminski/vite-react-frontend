@@ -8,7 +8,7 @@ This section points other automation or human teammates to the right document fo
 
 ## Full dockerised stack
 
-- [`docker-compose.yml`](./docker-compose.yml) – CI and Playwright stack for this frontend. It builds the production frontend nginx image, starts backend, warehouse-service, payment-service, notification-service, and the Ollama mock, then exposes everything through an nginx gateway on `http://localhost:8081`. It has no llm-service or delivery-service and still pins the retired Java images; the README lists the differences from production.
+- [`docker-compose.yml`](./docker-compose.yml) – CI and Playwright stack for this frontend. It builds the production frontend nginx image, starts backend-rs, warehouse-service, payment-service, notification-service, llm-service, delivery-service and the Ollama mock (the images and digests of awesome-localstack's `lightweight-docker-compose.yml`), then exposes everything through an nginx gateway on `http://localhost:8081` (a copy of its `lightweight-app-gateway.conf`). When awesome-localstack bumps a pin, copy it here.
 - [`awesome-localstack/README.md`](../awesome-localstack/README.md) – main reference describing every docker-compose profile (full stack, lightweight, server, course compatibility) and the production topology, where llm-service serves `/api/v1/ollama/*` and delivery-service serves `/api/v1/deliveries*` and `/mfe/delivery/remote.js`.
 
 ## Deployment asset rule

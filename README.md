@@ -79,7 +79,7 @@ The application will be available at http://localhost:8081.
 docker compose up -d
 ```
 
-That builds this frontend into its production nginx image, keeps the services on the internal Docker network, and publishes a gateway on `http://localhost:8081`. The production topology (every service, Rust images) is awesome-localstack's.
+That builds this frontend into its production nginx image, keeps the services on the internal Docker network, and publishes a gateway on `http://localhost:8081`. Its services, images and gateway routes follow awesome-localstack's lightweight stack, the production service set.
 
 ## Runtime Profiles
 
@@ -237,13 +237,13 @@ npx playwright test    # E2E tests (requires the docker compose gateway on :8081
 ```
 
 Before launching Playwright:
-1. Run `docker compose up -d` from this repository. The compose stack builds the frontend nginx image and starts backend, warehouse-service, payment-service, notification-service, Ollama mock, and the `8081` gateway (`GATEWAY_PORT` and `OLLAMA_MOCK_PORT` move the host ports for an isolated stack).
+1. Run `docker compose up -d` from this repository. The compose stack builds the frontend nginx image and starts backend, warehouse-service, payment-service, notification-service, llm-service, delivery-service, the Ollama mock, and the `8081` gateway (`GATEWAY_PORT` and `OLLAMA_MOCK_PORT` move the host ports for an isolated stack; set `APP_BASE_URL=http://localhost:<GATEWAY_PORT>` for Playwright and the wait scripts).
 2. Wait for the stack with `./scripts/wait-for-backend.sh` and `./scripts/wait-for-frontend.sh`.
 3. Run `npx playwright test`.
 
 Playwright exercises the full stack (e.g., the Tools tab triggers real streaming tool calls), so deterministic results come from the containerized mock service. Backend API calls go through the same gateway origin as the browser: `http://localhost:8081/api/...`.
 
-CI uses this repository's `docker-compose.yml`. It is a smaller topology than production: it has no llm-service (the backend's own Ollama handlers answer), no delivery-service (the delivery pages show their "unavailable" notice in place of the micro-frontend), no broker, and it still pins the last images of the retired Java services (`slawekradzyminski/backend:3.25.1`, `warehouse-service:1.6.0`, `payment-service:1.3.1`, `notification-service:1.0.1`, `ollama-mock:1.0.13`) and PostgreSQL 16. Production runs the Rust services (`backend-rs`, `warehouse-service-rs`, …). `BACKEND_IMAGE`, `WAREHOUSE_IMAGE`, `PAYMENT_IMAGE` and `NOTIFICATION_IMAGE` override the pins; the OpenAPI snapshots in `openapi/` must match the backend image you test against (`npm run api:check`).
+CI uses this repository's `docker-compose.yml`. It runs the production images with the digests of awesome-localstack's `lightweight-docker-compose.yml`: `backend-rs` 1.2.0, `warehouse-service-rs`, `payment-service-rs` and `notification-service-rs` 1.1.0, `llm-service-rs` 1.0.0 (it serves `/api/v1/ollama/*`), `delivery-service-rs` 1.0.0 (it serves `/api/v1/deliveries*` and the delivery micro-frontend at `/mfe/delivery/remote.js`), `ollama-mock-rs` 1.2.0 and PostgreSQL 19, and its gateway config is a copy of that stack's `lightweight-app-gateway.conf`. Like the lightweight stack it has no broker. It leaves out the docs container and the gateway's `/images/`, `/branding/` and `/docs/` volumes. `e2e/tests/delivery.spec.ts` and the unmocked test in `e2e/tests/llm.chat.spec.ts` need delivery-service and llm-service. `BACKEND_IMAGE`, `WAREHOUSE_IMAGE`, `PAYMENT_IMAGE`, `NOTIFICATION_IMAGE`, `LLM_IMAGE` and `DELIVERY_IMAGE` override the pins; the OpenAPI snapshots in `openapi/` must match the backend image you test against (`npm run api:check`).
 
 CI caches what depends only on `package-lock.json`: `node_modules` and the Playwright browsers (`actions/cache`), and the `npm ci` layer of the frontend image (Buildx layer cache, scope `frontend-e2e`, written by e2e shard 1). A lockfile change rebuilds all of them.
 
