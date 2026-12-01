@@ -6794,7 +6794,7 @@
                 }
               }
             },
-            "description": "Requested quantity exceeds available stock",
+            "description": "Requested quantity exceeds available stock, or the cart line was changed concurrently (retry)",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/X-Request-Id"
@@ -6993,7 +6993,7 @@
                 }
               }
             },
-            "description": "Requested quantity exceeds available stock",
+            "description": "Requested quantity exceeds available stock, or the cart line was changed concurrently (retry)",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/X-Request-Id"

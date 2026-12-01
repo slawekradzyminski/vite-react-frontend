@@ -5771,7 +5771,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDto"];
                 };
             };
-            /** @description Requested quantity exceeds available stock */
+            /** @description Requested quantity exceeds available stock, or the cart line was changed concurrently (retry) */
             409: {
                 headers: {
                     "X-Request-Id": components["headers"]["X-Request-Id"];
@@ -5838,7 +5838,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDto"];
                 };
             };
-            /** @description Requested quantity exceeds available stock */
+            /** @description Requested quantity exceeds available stock, or the cart line was changed concurrently (retry) */
             409: {
                 headers: {
                     "X-Request-Id": components["headers"]["X-Request-Id"];
