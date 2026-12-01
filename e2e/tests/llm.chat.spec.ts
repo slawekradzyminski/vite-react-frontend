@@ -26,6 +26,23 @@ test.describe('Ollama Chat', () => {
     await expect(chatPage.getChatMessage('assistant')).toContainText('The Ollama mock is up on port 11434');
   });
 
+  test('streams the answer from llm-service and the Ollama mock without a chat mock', async () => {
+    // given
+    const chatRequests: string[] = [];
+    chatPage.page.on('response', (response) => {
+      if (new URL(response.url()).pathname === '/api/v1/ollama/chat') chatRequests.push(String(response.status()));
+    });
+    await chatPage.goto();
+
+    // when
+    await chatPage.sendChatMessage(STATUS_PROMPT);
+    await chatPage.waitForChatComplete();
+
+    // then
+    await expect(chatPage.getChatMessage('assistant')).toContainText('The Ollama mock is up on port 11434');
+    expect(chatRequests).toEqual(['200']);
+  });
+
   test('shows thinking content when enabled', async () => {
     await ollamaChatMocks.mockWithThinking(chatPage.page);
     await chatPage.goto();

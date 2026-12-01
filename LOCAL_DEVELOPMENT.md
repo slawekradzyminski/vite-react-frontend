@@ -20,7 +20,7 @@ handlers answer the same paths, so the frontend needs nothing extra.
 | Notification service (optional) | `notification-service-rs` | See its README | Listens on `http://localhost:4005`. Needed for webhooks and My notifications; start the dev server with `VITE_NOTIFICATION_API_BASE_URL=http://localhost:4005`. |
 | Delivery service (optional) | `delivery-service-rs` | See its README | Listens on `http://localhost:4006` and sends no CORS headers, so the delivery pages need it on the page's origin (a gateway). Otherwise start the dev server with `VITE_DELIVERY_ENABLED=false`. |
 
-The `docker-compose.yml` in this repo is the Playwright/CI stack. It builds this frontend into its production nginx image, starts backend, warehouse-service, payment-service, notification-service, and the Ollama mock, then exposes the app and backend API through an nginx gateway at `http://localhost:8081` (see the README for how it differs from production).
+The `docker-compose.yml` in this repo is the Playwright/CI stack. It builds this frontend into its production nginx image, starts backend, warehouse-service, payment-service, notification-service, llm-service, delivery-service and the Ollama mock (awesome-localstack's lightweight images), then exposes the app and every API through an nginx gateway at `http://localhost:8081`.
 
 ## Step-by-step
 
