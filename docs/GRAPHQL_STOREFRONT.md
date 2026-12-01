@@ -66,7 +66,7 @@ user stack and deployed image pins are unaffected.
 
 `src/lib/commerce.schema.graphql` is a checked-in copy of the backend SDL. When
 changing that schema, update the copy from
-`test-secure-backend/src/main/resources/graphql-preview/commerce.graphqls` and
+`backend-rs/src/graphql/commerce.graphqls` and
 rerun the schema-backed operation tests and real browser suite.
 
 Stryker uses `vitest.mutation.config.ts` for test selection instead of `testFiles`.
