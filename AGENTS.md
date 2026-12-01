@@ -4,12 +4,12 @@ This section points other automation or human teammates to the right document fo
 
 ## Local iteration (host processes)
 
-- [`LOCAL_DEVELOPMENT.md`](./LOCAL_DEVELOPMENT.md) – explains how to run the frontend via `npm run dev`, the Spring backend from `/Users/admin/IdeaProjects/test-secure-backend`, and the deterministic `ollama-mock` service side by side. It also documents why `docker ps` should stay empty during day-to-day work and how to run Vitest/Playwright.
+- [`LOCAL_DEVELOPMENT.md`](./LOCAL_DEVELOPMENT.md) – explains how to run the frontend via `npm run dev` next to backend-rs (with a PostgreSQL container) and the deterministic ollama-mock-rs, plus the optional warehouse, payment, notification and delivery services, and how to run Vitest/Playwright.
 
 ## Full dockerised stack
 
-- [`docker-compose.yml`](./docker-compose.yml) – CI and Playwright stack for this frontend. It builds the production frontend nginx image, starts backend, warehouse-service, payment-service, notification-service, and the Ollama mock, then exposes everything through an nginx gateway on `http://localhost:8081`.
-- [`awesome-localstack/README.md`](../awesome-localstack/README.md) – main reference describing every docker-compose flavour (full stack, CI slice, lightweight variant) plus helper scripts. It includes the monitoring/LLM notes that are reused during trainings.
+- [`docker-compose.yml`](./docker-compose.yml) – CI and Playwright stack for this frontend. It builds the production frontend nginx image, starts backend, warehouse-service, payment-service, notification-service, and the Ollama mock, then exposes everything through an nginx gateway on `http://localhost:8081`. It has no llm-service or delivery-service and still pins the retired Java images; the README lists the differences from production.
+- [`awesome-localstack/README.md`](../awesome-localstack/README.md) – main reference describing every docker-compose profile (full stack, lightweight, server, course compatibility) and the production topology, where llm-service serves `/api/v1/ollama/*` and delivery-service serves `/api/v1/deliveries*` and `/mfe/delivery/remote.js`.
 
 ## Deployment asset rule
 

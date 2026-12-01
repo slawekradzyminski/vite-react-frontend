@@ -7,17 +7,16 @@ alwaysApply: false
 # Development Environment
 
 ## Service Architecture
-The project consists of frontend and backend services that work together. The frontend runs on a Vite dev server, while the backend runs in a Docker container with an in-memory H2 database.
+The frontend runs on a Vite dev server and talks to backend-rs on port 4001, which stores its data in PostgreSQL (see `LOCAL_DEVELOPMENT.md`). Behind the awesome-localstack gateway, `/api/v1/ollama/*` is served by llm-service and the delivery pages by delivery-service.
 
 Key endpoints:
 - Frontend: `http://localhost:8081` - Main application interface
 - Backend API: `http://localhost:4001` - RESTful API services
 - API Documentation: `http://localhost:4001/v3/api-docs` - OpenAPI documentation
 - Swagger UI: `http://localhost:4001/swagger-ui/index.html` - Interactive API explorer
-- H2 Console: `http://localhost:4001/h2-console` - Database interface
 
 ## Docker Configuration
-The backend services are containerized using Docker Compose. The configuration is defined in `docker-compose.yml`. Container logs provide valuable debugging information for backend services.
+`docker-compose.yml` is the CI and Playwright stack (backend, warehouse, payment and notification services, Ollama mock and a gateway on port 8081). Container logs provide valuable debugging information for backend services.
 
 Common Docker commands:
 ```bash
@@ -36,8 +35,8 @@ When encountering API errors, the backend logs provide detailed information. Add
 
 ## Development Workflow Characteristics
 - Frontend changes are hot-reloaded for immediate feedback
-- Backend changes require container restart
-- Database state resets when the container restarts
+- Backend changes require a restart of the backend process or container
+- Database state lives in PostgreSQL and survives a backend restart; remove the database container or volume for a clean start
 
 ## Project Scripts
 The `package.json` file defines various scripts for development, building, and testing:

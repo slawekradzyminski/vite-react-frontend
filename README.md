@@ -1,14 +1,17 @@
-# Vite React Authentication App
+# Awesome Testing shop frontend
 
-A modern React application built with Vite that implements user authentication and management.
+The React single-page app of the [awesome-localstack](https://github.com/slawekradzyminski/awesome-localstack)
+shop: accounts, catalog, cart, checkout and payments, fulfilment, returns, webhooks, the LLM
+workspace and the admin screens. It is published as the `slawekradzyminski/frontend` image
+(3.16.0 in production at awesome.byst.re and aitesters.byst.re).
 
 ## Technology Stack
 
-- **Frontend Framework**: React 18 with TypeScript
-- **Build Tool**: Vite
-- **Styling**: Tailwind CSS with custom components based on shadcn/ui
-- **State Management**: React Query for server state
-- **Routing**: React Router v6
+- **Frontend Framework**: React 19 with TypeScript
+- **Build Tool**: Vite 8
+- **Styling**: Tailwind CSS 4 with custom components based on shadcn/ui
+- **State Management**: TanStack Query 5 for server state
+- **Routing**: React Router 8
 - **HTTP Client**: Axios
 - **Authentication**: JWT-based authentication
 
@@ -43,14 +46,18 @@ src/
 - Ecommerce features
 - Admin dashboard
 - LLM assistant workspace with dedicated **Chat**, **Generate**, and **Tools** modes
+- Courier deliveries: `/orders/:id/delivery` (one order's delivery) and `/deliveries` (admin and
+  warehouse list), rendered by delivery-service's micro-frontend (see [Micro-frontends](#micro-frontends))
 
 ### LLM Assistant overview
 
 - `/llm` is a landing page that explains when to use each mode and links to `/llm/chat`, `/llm/generate`, and `/llm/tools`.
-- **Chat** streams conversations through `qwen3.5:2b` and can expose the model’s thinking traces on demand.
-- **Generate** also targets `qwen3.5:2b` but uses a single-prompt workflow with the same temperature + thinking controls.
-- **Tools** is the catalog/Grokipedia playground pinned to `qwen3.5:2b`, showing live tool call notices, tool outputs, and the same opt-in thinking control for tool-focused runs.
-- The Tools mode fetches runtime tool schemas from the backend at `/api/v1/ollama/chat/tools/definitions` and renders an expandable JSON viewer so you see exactly what’s passed to the LLM.
+- All three modes use one default model, set at build time with `VITE_DEFAULT_OLLAMA_MODEL` (the Dockerfile default is `hf.co/prism-ml/Bonsai-27B-gguf:Q1_0`, shown as "Bonsai 27B · 1-bit").
+- **Chat** streams conversations and can expose the model’s thinking traces on demand.
+- **Generate** uses a single-prompt workflow with the same temperature + thinking controls.
+- **Tools** is the catalog/Grokipedia playground, showing live tool call notices, tool outputs, and the same opt-in thinking control for tool-focused runs.
+- The Tools mode fetches runtime tool schemas from `/api/v1/ollama/chat/tools/definitions` and renders an expandable JSON viewer so you see exactly what’s passed to the LLM.
+- Behind the gateway the four `/api/v1/ollama/*` paths are served by llm-service, not the backend. The frontend does not notice: it calls the same paths on the same origin.
 
 ## Development Setup
 
@@ -66,13 +73,13 @@ src/
 
 The application will be available at http://localhost:8081.
 
-For the containerized training stack, run the same topology used by CI:
+`npm run dev` talks to a backend on `http://localhost:4001`; [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) shows how to run one. For a containerized stack, run the same topology used by CI:
 
 ```bash
 docker compose up -d
 ```
 
-That builds this frontend into its production nginx image, keeps the backend on the internal Docker network, and publishes a gateway on `http://localhost:8081`.
+That builds this frontend into its production nginx image, keeps the services on the internal Docker network, and publishes a gateway on `http://localhost:8081`. The production topology (every service, Rust images) is awesome-localstack's.
 
 ## Runtime Profiles
 
@@ -104,6 +111,14 @@ The frontend runtime behavior is controlled by these environment variables. Vite
   Optional. Origin of payment-service for payments and the admin payment list. Defaults to the resolved API origin, which is correct behind the gateway. Set it to `http://localhost:4004` only when the Vite dev server talks to the services directly. The Dockerfile accepts it as a build argument.
 - `VITE_NOTIFICATION_API_BASE_URL`
   Optional. Origin of notification-service for webhooks, webhook inboxes, the admin webhook list and My notifications (commerce emails). Defaults to the resolved API origin, which is correct behind the gateway. Set it to `http://localhost:4005` only when the Vite dev server talks to the services directly. The Dockerfile accepts it as a build argument.
+- `VITE_DELIVERY_ENABLED`
+  Optional, default `true`. The delivery pages need delivery-service. Set it to `false` for a build that runs without it; the frontend then hides those pages and loads no micro-frontend script. The Dockerfile accepts it as a build argument.
+- `VITE_DELIVERY_API_BASE_URL`
+  Optional. Origin of delivery-service, passed to the micro-frontend as `apiBaseUrl`. Defaults to the resolved API origin, which is correct behind the gateway. The Dockerfile accepts it as a build argument.
+- `VITE_DELIVERY_MFE_URL`
+  Optional. URL of the micro-frontend module. Defaults to `<delivery API origin>/mfe/delivery/remote.js`. The Dockerfile accepts it as a build argument.
+- `VITE_DEFAULT_OLLAMA_MODEL`
+  Optional. The model the LLM pages select by default. The Dockerfile sets `hf.co/prism-ml/Bonsai-27B-gguf:Q1_0`.
 - `VITE_DOCKER`
   Dev-only flag. When `true`, Vite development mode targets `http://host.docker.internal:4001` instead of `http://localhost:4001`.
 
@@ -169,23 +184,34 @@ This project follows specific guidelines defined in Cursor rules. These rules ar
 
 ## Backend Integration
 
-Run https://github.com/slawekradzyminski/test-secure-backend
-
-The backend service runs on `http://localhost:4001` and provides:
+The frontend expects the awesome-localstack services behind one gateway origin. The backend is
+[backend-rs](https://github.com/slawekradzyminski/backend-rs) (1.2.0 in production; port 4001
+inside the stack), which serves:
 - API Documentation: `/v3/api-docs`
-- Swagger UI: `/swagger-ui/index.html`
-- H2 Database Console: `/h2-console`
+- Swagger UI: `/swagger-ui/index.html` (it also lists the payment, warehouse, notification and delivery service documents)
 
-Business API calls from this frontend now target:
-- `/api/v1/users/...`
-- `/api/v1/email`
-- `/api/v1/qr/create`
-- `/api/v1/products/...`
-- `/api/v1/orders/...`
-- `/api/v1/cart/...`
-- `/api/v1/traffic/info`
-- `/api/v1/ollama/...`
-- `/api/v1/ws-traffic`
+The gateway splits the frontend's calls by path:
+
+| Paths | Service |
+| --- | --- |
+| `/api/v1/users/...`, `/api/v1/email`, `/api/v1/qr/create`, `/api/v1/products/...`, `/api/v1/orders/...`, `/api/v1/cart/...`, `/api/v1/traffic/info`, `/api/v1/ws-traffic`, `/api/v1/graphql` | backend |
+| `/api/v1/ollama/generate`, `/chat`, `/chat/tools`, `/chat/tools/definitions` | llm-service (the backend keeps its own handlers for stacks without it) |
+| shipments, tracking, returns, suppliers, purchase orders, reorder suggestions | warehouse-service |
+| payments, admin payments | payment-service |
+| webhooks, webhook inboxes, My notifications | notification-service |
+| `/api/v1/deliveries...`, `/api/v1/orders/{id}/delivery`, `/mfe/delivery/remote.js` | delivery-service |
+
+## Micro-frontends
+
+The delivery pages are not built in this repository. delivery-service serves two web
+components (`awesome-delivery-tracking`, `awesome-delivery-list`) as one ES module at
+`/mfe/delivery/remote.js`, which the gateway proxies to the service.
+[`RemoteElement`](src/components/microfrontends/RemoteElement.tsx) imports that module at run
+time, creates the element and passes `apiBaseUrl` and `getAccessToken`; a
+`delivery:unauthorized` event refreshes the session and calls the element's `reload()`, and
+`delivery:navigate` becomes a router navigation. When the module cannot be loaded, a notice
+takes the element's place and the rest of the app keeps working. The contract is described in
+[delivery-service-rs](https://github.com/slawekradzyminski/delivery-service-rs#micro-frontend).
 
 ## Password Reset Flow
 
@@ -195,8 +221,8 @@ The frontend now exposes:
 - `/reset` – consumes the token delivered via e-mail and lets the user pick a new password.
 
 For local development you can retrieve reset links in two ways:
-1. **Local Spring profile** – authenticate as an admin, call `DELETE /api/v1/local/email/outbox` before tests to clear it, then inspect `GET /api/v1/local/email/outbox` (default: `http://localhost:4001/api/v1/local/email/outbox`) to grab the latest payload and token. Protected sandbox deployments also require `X-Local-Outbox-Key`, sourced by the E2E suite from `LOCAL_EMAIL_OUTBOX_ACCESS_KEY`.
-2. **Docker/localstack profile** – open Mailhog at [http://localhost:8025](http://localhost:8025) and copy the reset link from the emulated e-mail.
+1. **`local` profile** – authenticate as an admin, call `DELETE /api/v1/local/email/outbox` before tests to clear it, then inspect `GET /api/v1/local/email/outbox` (default: `http://localhost:4001/api/v1/local/email/outbox`) to grab the latest payload and token. Protected sandbox deployments also require `X-Local-Outbox-Key`, sourced by the E2E suite from `LOCAL_EMAIL_OUTBOX_ACCESS_KEY`.
+2. **awesome-localstack** – open Mailpit at [http://localhost:8025](http://localhost:8025) and copy the reset link from the emulated e-mail. This repository's own `docker-compose.yml` has no mail server: its notification-service keeps emails in a local outbox.
 
 After successfully resetting a password the app redirects back to `/login` and displays a toast confirming the update.
 
@@ -217,7 +243,7 @@ Before launching Playwright:
 
 Playwright exercises the full stack (e.g., the Tools tab triggers real streaming tool calls), so deterministic results come from the containerized mock service. Backend API calls go through the same gateway origin as the browser: `http://localhost:8081/api/...`.
 
-CI uses this repository's `docker-compose.yml`. After backend changes, publish a new backend image from `../test-secure-backend` with `./build-multiarch.sh <version>`, then run frontend CI with `BACKEND_IMAGE=slawekradzyminski/backend:<version>` or update the compose default tag. `WAREHOUSE_IMAGE`, `PAYMENT_IMAGE` and `NOTIFICATION_IMAGE` override warehouse-service, payment-service and notification-service the same way.
+CI uses this repository's `docker-compose.yml`. It is a smaller topology than production: it has no llm-service (the backend's own Ollama handlers answer), no delivery-service (the delivery pages show their "unavailable" notice in place of the micro-frontend), no broker, and it still pins the last images of the retired Java services (`slawekradzyminski/backend:3.25.1`, `warehouse-service:1.6.0`, `payment-service:1.3.1`, `notification-service:1.0.1`, `ollama-mock:1.0.13`) and PostgreSQL 16. Production runs the Rust services (`backend-rs`, `warehouse-service-rs`, …). `BACKEND_IMAGE`, `WAREHOUSE_IMAGE`, `PAYMENT_IMAGE` and `NOTIFICATION_IMAGE` override the pins; the OpenAPI snapshots in `openapi/` must match the backend image you test against (`npm run api:check`).
 
 CI caches what depends only on `package-lock.json`: `node_modules` and the Playwright browsers (`actions/cache`), and the `npm ci` layer of the frontend image (Buildx layer cache, scope `frontend-e2e`, written by e2e shard 1). A lockfile change rebuilds all of them.
 
