@@ -8,6 +8,7 @@ import { Surface } from '../ui/surface';
 import { Badge } from '../ui/badge';
 import { formatPrice } from '../../lib/format';
 import { formatDate } from '../../lib/commerceFormat';
+import { bugOn } from '../../lib/bugMode';
 
 export function AdminOrderList() {
   const [currentPage, setCurrentPage] = useState(0); // Changed to 0-indexed to match API
@@ -24,6 +25,8 @@ export function AdminOrderList() {
   
   const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedStatus(e.target.value as OrderStatus | 'ALL');
+    // Bug mode B24.
+    if (bugOn('B24')) return;
     setCurrentPage(0); // Reset to first page when filter changes
   };
   

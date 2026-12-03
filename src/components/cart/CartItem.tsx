@@ -5,6 +5,7 @@ import { cart, products } from '../../lib/api';
 import { useToast } from '../../hooks/useToast';
 import { useMoney } from '../../hooks/useMoney';
 import { describeCartError, responseStatus } from '../../lib/requestErrors';
+import { bugOn } from '../../lib/bugMode';
 
 interface CartItemProps {
   item: CartItemType;
@@ -33,7 +34,9 @@ export function CartItem({ item, onUpdate, onPendingChange }: CartItemProps) {
   // Stock arrives with the cart (GraphQL product field or REST enrichment), so the
   // row needs no request of its own to cap "+" (BUG-007).
   const stock = item?.stockQuantity;
-  const maxQuantity = stock === undefined ? Infinity : Math.max(stock, 1);
+  let maxQuantity = stock === undefined ? Infinity : Math.max(stock, 1);
+  // Bug mode B17.
+  if (bugOn('B17') && stock !== undefined) maxQuantity = stock + 1;
   
   useEffect(() => {
     onPendingChange?.(safeItem.productId, quantity === safeItem.quantity ? null : quantity);
@@ -71,7 +74,8 @@ export function CartItem({ item, onUpdate, onPendingChange }: CartItemProps) {
         }
       }
       toast({ variant: 'error', title: 'Error', description });
-      setQuantity(safeItem.quantity);
+      // Bug mode B18.
+      if (!bugOn('B18')) setQuantity(safeItem.quantity);
     } finally {
       setIsUpdating(false);
     }

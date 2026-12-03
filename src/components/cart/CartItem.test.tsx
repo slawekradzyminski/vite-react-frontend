@@ -377,4 +377,48 @@ describe("CartItem", () => {
     })));
     expect(mockOnUpdate).not.toHaveBeenCalled();
   });
+
+  it('B17 in bug mode', async () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+    renderCartItem({ ...mockItem, productId: 31, quantity: 2, stockQuantity: 3 });
+    const plus = screen.getByTestId('cart-item-increase-31');
+
+    // when
+    fireEvent.click(plus); // 2 -> 3
+    fireEvent.click(plus); // 3 -> 4
+    await waitFor(() => expect(plus).toBeDisabled());
+    fireEvent.click(plus);
+
+    // then
+    expect(screen.getByTestId('cart-item-quantity-31')).toHaveTextContent('4');
+  });
+
+  it('B17 in bug mode without a known stock', () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+
+    // when
+    renderCartItem({ ...mockItem, productId: 38, quantity: 2 });
+
+    // then
+    expect(screen.getByTestId('cart-item-increase-38')).toBeEnabled();
+  });
+
+  it('B18 in bug mode', async () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(cart.updateCartItem).mockRejectedValue(new Error('API Error'));
+    renderCartItem();
+    fireEvent.click(screen.getByTestId('cart-item-increase-1'));
+
+    // when
+    fireEvent.click(screen.getByTestId('cart-item-update-1'));
+
+    // then
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error' })));
+    expect(screen.getByTestId('cart-item-quantity-1')).toHaveTextContent('3');
+    expect(screen.getByTestId('cart-item-update-1')).toBeInTheDocument();
+  });
 });

@@ -1,4 +1,5 @@
 import type { Order } from '../types/order';
+import { bugOn } from './bugMode';
 
 type ReservationFields = Pick<Order, 'status' | 'reservationExpiresAt' | 'updatedAt'>;
 
@@ -11,6 +12,11 @@ const HAS_OFFSET = /(Z|[+-]\d\d:?\d\d)$/i;
 
 const parseInstant = (value?: string | null) => {
   if (!value) return null;
+  // Bug mode B19.
+  if (bugOn('B19')) {
+    const local = Date.parse(value);
+    return Number.isNaN(local) ? null : local;
+  }
   const time = Date.parse(value.includes('T') && !HAS_OFFSET.test(value) ? `${value}Z` : value);
   return Number.isNaN(time) ? null : time;
 };

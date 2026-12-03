@@ -10,6 +10,7 @@ import {
   getDeliveryApiBaseUrl,
   getDeliveryMfeUrl,
   isWarehouseEnabled,
+  isBugMode,
 } from './runtimeConfig';
 
 describe('runtimeConfig', () => {
@@ -243,6 +244,34 @@ describe('runtimeConfig', () => {
       expect(getDeliveryMfeUrl({ VITE_DELIVERY_MFE_URL: ' http://localhost:5174/src/remote.ts ' }, location)).toBe(
         'http://localhost:5174/src/remote.ts',
       );
+    });
+  });
+
+  describe('isBugMode', () => {
+    const local = { hostname: 'localhost' };
+
+    afterEach(() => {
+      delete window.__APP_CONFIG__;
+    });
+
+    it('is on only for mode "training"', () => {
+      expect(isBugMode({ mode: 'training' }, local)).toBe(true);
+      expect(isBugMode({ mode: null }, local)).toBe(false);
+      expect(isBugMode({ mode: 'Training' }, local)).toBe(false);
+      expect(isBugMode({}, local)).toBe(false);
+      expect(isBugMode(undefined, local)).toBe(false);
+    });
+
+    it('stays off on the public deployment whatever the config says', () => {
+      expect(isBugMode({ mode: 'training' }, { hostname: 'awesome.byst.re' })).toBe(false);
+      expect(isBugMode({ mode: 'training' }, { hostname: 'byst.re' })).toBe(false);
+      expect(isBugMode({ mode: 'training' }, { hostname: 'byst.re.example.com' })).toBe(true);
+    });
+
+    it('reads window.__APP_CONFIG__ and window.location by default', () => {
+      expect(isBugMode()).toBe(false);
+      window.__APP_CONFIG__ = { mode: 'training' };
+      expect(isBugMode()).toBe(true);
     });
   });
 });

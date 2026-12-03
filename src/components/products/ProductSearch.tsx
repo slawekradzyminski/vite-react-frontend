@@ -23,6 +23,7 @@ import { ProductCard } from './ProductCard';
 import { ProductsHero } from './ProductsHero';
 import { CatalogFilters } from './CatalogFilters';
 import { Surface } from '../ui/surface';
+import { bugOn } from '../../lib/bugMode';
 
 export const SEARCH_DEBOUNCE_MS = 300;
 const fieldClass = 'h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-slate-300 focus:bg-white';
@@ -184,7 +185,8 @@ export function ProductSearch() {
     ? `${filters.categories[0]} Products`
     : filters.categories.length > 1 ? `Products in ${filters.categories.length} categories` : 'All Products';
   const firstShown = totalElements === 0 ? 0 : (filters.page - 1) * SEARCH_PAGE_SIZE + 1;
-  const lastShown = Math.min(filters.page * SEARCH_PAGE_SIZE, totalElements);
+  // Bug mode B23.
+  const lastShown = bugOn('B23') ? filters.page * SEARCH_PAGE_SIZE : Math.min(filters.page * SEARCH_PAGE_SIZE, totalElements);
   const goToPage = (page: number) => updateFilters({ page: page > 1 ? String(page) : null });
 
   const renderResults = () => {

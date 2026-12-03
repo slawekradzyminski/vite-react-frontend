@@ -7,6 +7,7 @@ import { Label } from '../ui/label';
 import { fieldErrorId } from '../../lib/fieldError';
 import { formatCardNumber, formatExpiry, type TestCard } from '../../lib/payment';
 import { formatPrice } from '../../lib/format';
+import { bugOn } from '../../lib/bugMode';
 import { ChargedInUsdNote } from '../commerce/ChargedInUsdNote';
 import { createCardSchema, toPaymentCard, type CardFormValues } from '../../validators/payment';
 import type { PaymentCard } from '../../types/payment';
@@ -104,7 +105,8 @@ export function CardPaymentForm({ amountDue, submitting, error, onSubmit, now }:
           {errors.holderName && <p className={FIELD_ERROR_CLASS} id={fieldErrorId('card-holder')} data-testid="payment-card-holder-error">{errors.holderName.message}</p>}
         </div>
         <Button type="submit" className="h-11 w-full" disabled={submitting} data-testid="payment-submit">
-          {submitting ? 'Processing payment…' : `Pay ${formatPrice(amountDue)}`}
+          {/* Bug mode B22. */}
+          {submitting ? 'Processing payment…' : bugOn('B22') ? `Pay $${amountDue}` : `Pay ${formatPrice(amountDue)}`}
         </Button>
         <ChargedInUsdNote amountUsd={amountDue} testId="payment-charged-in-usd" />
       </form>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateCouponForm, validateReview, validateTracking, validateWeight, type CouponForm } from './commerceValidation';
+import { ZIP_CODE_MESSAGE, validateCouponForm, validateReview, validateTracking, validateWeight, zipCode, type CouponForm } from './commerceValidation';
 
 const coupon = (overrides: Partial<CouponForm> = {}): CouponForm => ({
   code: 'WELCOME10', description: '', type: 'PERCENTAGE', value: '10', minOrderAmount: '', validFrom: '', validUntil: '',
@@ -66,5 +66,28 @@ describe('validateReview', () => {
       body: 'Review must be between 10 and 2000 characters.',
     });
     expect(validateReview({ rating: 5, title: 'Great', body: 'Works as described.' })).toEqual({});
+  });
+});
+
+describe('zipCode', () => {
+  const validate = zipCode('Zip code is required');
+
+  it('accepts the backend formats, ZIP+4 included', () => {
+    for (const value of ['12', '12-345', '12345', '12345-6789', ' 12345-6789 ']) {
+      expect(validate(value)).toBe(true);
+    }
+    expect(validate('')).toBe('Zip code is required');
+    expect(validate('1234')).toBe(ZIP_CODE_MESSAGE);
+  });
+
+  it('B21 in bug mode', () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+
+    // when / then
+    expect(validate('12345-6789')).toBe(ZIP_CODE_MESSAGE);
+    expect(validate('12345')).toBe(true);
+    expect(validate('12-345')).toBe(true);
+    expect(validate('')).toBe('Zip code is required');
   });
 });

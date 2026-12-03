@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   RESERVATION_EXPIRY_POLL_MS,
   formatCountdown,
@@ -83,5 +83,28 @@ describe('reservation', () => {
 
   it('polls a lapsed reservation every five seconds', () => {
     expect(RESERVATION_EXPIRY_POLL_MS).toBe(5000);
+  });
+
+  describe('in bug mode', () => {
+    afterEach(() => {
+      delete window.__APP_CONFIG__;
+    });
+
+    it('B19 in bug mode', () => {
+      // given
+      window.__APP_CONFIG__ = { mode: 'training' };
+
+      // when
+      const deadline = reservationDeadline({ status: 'PENDING', reservationExpiresAt: '2026-11-14T10:30:00', updatedAt: '' });
+
+      // then
+      expect(deadline).toBe(new Date(2026, 10, 14, 10, 30).getTime());
+      expect(reservationDeadline({ status: 'PENDING', reservationExpiresAt: EXPIRES, updatedAt: '' })).toBe(Date.parse(EXPIRES));
+      expect(reservationDeadline({ status: 'PENDING', reservationExpiresAt: 'soon', updatedAt: '' })).toBeNull();
+    });
+
+    it('B19 is off by default', () => {
+      expect(reservationDeadline({ status: 'PENDING', reservationExpiresAt: '2026-11-14T10:30:00', updatedAt: '' })).toBe(Date.parse(EXPIRES));
+    });
   });
 });

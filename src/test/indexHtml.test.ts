@@ -19,3 +19,18 @@ describe('index.html boot fallback', () => {
     expect(html).toMatch(/@keyframes app-boot-fallback-show\s*\{\s*to\s*\{\s*visibility:\s*visible;/);
   });
 });
+
+describe('index.html runtime config', () => {
+  it('loads /config.js as a classic script before the module bundle', () => {
+    const document = new DOMParser().parseFromString(html, 'text/html');
+    const scripts = Array.from(document.querySelectorAll('script[src]'));
+    const configIndex = scripts.findIndex((script) => script.getAttribute('src') === '/config.js');
+    const bundleIndex = scripts.findIndex((script) => script.getAttribute('type') === 'module');
+
+    expect(configIndex).toBeGreaterThanOrEqual(0);
+    expect(scripts[configIndex].hasAttribute('type')).toBe(false);
+    expect(scripts[configIndex].hasAttribute('async')).toBe(false);
+    expect(scripts[configIndex].hasAttribute('defer')).toBe(false);
+    expect(configIndex).toBeLessThan(bundleIndex);
+  });
+});

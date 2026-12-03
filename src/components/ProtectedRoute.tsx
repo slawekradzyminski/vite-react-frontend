@@ -3,6 +3,7 @@ import { authStorage } from '../lib/authStorage';
 import { hasAnyRole } from '../lib/roles';
 import { isSessionRejected } from '../lib/requestErrors';
 import { useMe } from '../hooks/useMe';
+import { bugOn } from '../lib/bugMode';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -50,7 +51,8 @@ export function ProtectedRoute({ children, requiredRole, 'data-testid': dataTest
     );
   }
 
-  if (requiredRole && !hasAnyRole(data?.data?.roles, requiredRole)) {
+  // Bug mode B27.
+  if (requiredRole && !bugOn('B27') && !hasAnyRole(data?.data?.roles, requiredRole)) {
     return <Navigate to="/" replace data-testid="protected-route-unauthorized" />;
   }
 
