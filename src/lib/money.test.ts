@@ -44,6 +44,19 @@ describe('money', () => {
       expect(convertFromUsd(19.99, 0.25)).toBe(79.96);
       expect(convertFromUsd(0, 1.08)).toBe(0);
     });
+
+    it('rounds half up, not down', () => {
+      expect(convertFromUsd(19.99, 1.08)).toBe(18.51);
+    });
+
+    it('B20 in bug mode', () => {
+      // given
+      window.__APP_CONFIG__ = { mode: 'training' };
+
+      // when / then
+      expect(convertFromUsd(19.99, 1.08)).toBe(18.5);
+      expect(convertFromUsd(100, 1.08)).toBe(92.59);
+    });
   });
 
   describe('formatInCurrency', () => {

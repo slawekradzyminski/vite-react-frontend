@@ -55,4 +55,7 @@ COPY --from=build /app/public /usr/share/nginx/html
 RUN find /usr/share/nginx/html -type d -exec chmod 755 {} + \
   && find /usr/share/nginx/html -type f -exec chmod 644 {} +
 
+# Writes /config.js from APP_BUG_MODE and APP_DEPLOYMENT when the container starts.
+COPY --chmod=755 deploy/docker-entrypoint.d/40-app-config.sh /docker-entrypoint.d/40-app-config.sh
+
 EXPOSE 80

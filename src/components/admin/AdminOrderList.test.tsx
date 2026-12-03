@@ -390,4 +390,52 @@ describe('AdminOrderList', () => {
       expect(nextButton).toHaveClass('disabled:opacity-50');
     });
   });
-}); 
+
+  const filterFromSecondPage = async () => {
+    (orders.getAllOrders as Mock).mockResolvedValue({
+      data: {
+        content: [
+          {
+            id: 1,
+            username: 'testuser',
+            status: 'PENDING' as OrderStatus,
+            totalAmount: 39.98,
+            createdAt: '2023-01-01T12:00:00Z',
+            updatedAt: '2023-01-01T12:00:00Z',
+            items: [],
+            shippingAddress: { street: '123 Test St', city: 'Test City', state: 'TS', zipCode: '12345', country: 'Test Country' },
+          },
+        ],
+        totalPages: 3,
+        totalElements: 25,
+        size: 10,
+        number: 0,
+      },
+    });
+    renderWithProviders();
+    fireEvent.click(await screen.findByText('Next'));
+    await waitFor(() => expect(orders.getAllOrders).toHaveBeenCalledWith(1, 10, undefined));
+    fireEvent.change(await screen.findByLabelText(/filter by status/i), { target: { value: 'CANCELLED' } });
+  };
+
+  it('goes back to the first page when the filter changes', async () => {
+    // when
+    await filterFromSecondPage();
+
+    // then
+    await waitFor(() => expect(orders.getAllOrders).toHaveBeenCalledWith(0, 10, 'CANCELLED'));
+    expect(orders.getAllOrders).not.toHaveBeenCalledWith(1, 10, 'CANCELLED');
+  });
+
+  it('B24 in bug mode', async () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+
+    // when
+    await filterFromSecondPage();
+
+    // then
+    await waitFor(() => expect(orders.getAllOrders).toHaveBeenCalledWith(1, 10, 'CANCELLED'));
+    expect(orders.getAllOrders).not.toHaveBeenCalledWith(0, 10, 'CANCELLED');
+  });
+});

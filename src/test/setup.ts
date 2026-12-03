@@ -29,4 +29,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // Bug mode is off unless a test turns it on.
+  delete window.__APP_CONFIG__;
 });

@@ -9,6 +9,7 @@ import { authStorage } from '../../lib/authStorage';
 import { Badge } from '../ui/badge';
 import { useMoney } from '../../hooks/useMoney';
 import { describeCartError } from '../../lib/requestErrors';
+import { bugOn } from '../../lib/bugMode';
 
 interface ProductCardProps {
   /** Search results also carry review statistics, shown when present. */
@@ -84,7 +85,8 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
         });
       }
       
-      queryClient.invalidateQueries({ queryKey: ['cart'] });
+      // Bug mode B26.
+      if (!bugOn('B26')) queryClient.invalidateQueries({ queryKey: ['cart'] });
     } catch (error) {
       toast({
         variant: 'error',

@@ -11,6 +11,7 @@ import { commerceTransport } from '../../lib/commerceTransport';
 import { ProductSearch } from '../../components/products/ProductSearch';
 import { ProductsHero } from '../../components/products/ProductsHero';
 import { CatalogFilters } from '../../components/products/CatalogFilters';
+import { formatCount } from '../../lib/format';
 
 export function ProductsPage() {
   useDocumentTitle('Products');
@@ -47,7 +48,7 @@ function CatalogProductsPage() {
   
   return (
     <div className="space-y-6 pb-10" data-testid="products-page">
-      <ProductsHero summary={`${allProducts.length} products across ${categories.length || 1} categories`} />
+      <ProductsHero summary={`${formatCount(allProducts.length, 'product')} across ${formatCount(categories.length || 1, 'category', 'categories')}`} />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[280px_minmax(0,1fr)]" data-testid="products-layout">
         <CatalogFilters activeCount={selectedCategory ? 1 : 0}>

@@ -5,6 +5,7 @@ export default {
     'src/lib/commerceGraphql.ts',
     'src/lib/commerceTransport.ts',
     'src/lib/runtimeConfig.ts',
+    'src/lib/bugMode.ts',
     'src/lib/sse.ts',
     'src/lib/trafficPresentation.ts',
     // Reservation deadline and expiry detection drive the order and payment pages.

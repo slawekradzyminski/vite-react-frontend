@@ -294,4 +294,16 @@ describe('ProductSearch', () => {
     await new Promise((resolve) => setTimeout(resolve, 350));
     expect(location().get('q')).toBe('  lamp  ');
   });
+
+  it('B23 in bug mode', async () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+
+    // when
+    renderAt();
+
+    // then
+    await screen.findByTestId('card-1');
+    expect(screen.getByTestId('product-search-summary')).toHaveTextContent('Showing 1–12 of 2');
+  });
 });

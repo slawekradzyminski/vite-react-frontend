@@ -7,6 +7,7 @@ import { Product } from '../../types/product';
 import { cart } from '../../lib/api';
 
 const mockNavigate = vi.fn();
+const mockQueryClient = vi.hoisted(() => ({ invalidateQueries: vi.fn() }));
 
 vi.mock('react-router', async () => {
   const actual = await vi.importActual('react-router');
@@ -36,9 +37,7 @@ vi.mock('@tanstack/react-query', async () => {
       }
       return { data: null };
     }),
-    useQueryClient: () => ({
-      invalidateQueries: vi.fn()
-    })
+    useQueryClient: () => mockQueryClient
   };
 });
 
@@ -370,5 +369,32 @@ describe('ProductCard', () => {
 
     // then
     expect(screen.getByTestId('product-quantity-value')).toHaveTextContent('2');
+  });
+
+  it('refreshes the cart after adding a product', async () => {
+    // given
+    const user = userEvent.setup();
+    renderWithProviders(<ProductCard product={{ ...mockProduct, id: 5 }} />);
+
+    // when
+    await user.click(screen.getByTestId('product-add-button'));
+
+    // then
+    await waitFor(() => expect(cart.addToCart).toHaveBeenCalledWith({ productId: 5, quantity: 1 }));
+    expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['cart'] });
+  });
+
+  it('B26 in bug mode', async () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+    const user = userEvent.setup();
+    renderWithProviders(<ProductCard product={{ ...mockProduct, id: 5 }} />);
+
+    // when
+    await user.click(screen.getByTestId('product-add-button'));
+
+    // then
+    await waitFor(() => expect(cart.addToCart).toHaveBeenCalledWith({ productId: 5, quantity: 1 }));
+    expect(mockQueryClient.invalidateQueries).not.toHaveBeenCalled();
   });
 });

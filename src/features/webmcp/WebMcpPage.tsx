@@ -7,7 +7,7 @@ import { createShopTools, faults, filterProducts, getModelContext, readFault, re
 import type { ToolCall } from './webmcp-model';
 import styles from './WebMcpPage.module.css';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { formatPrice } from '../../lib/format';
+import { formatCount, formatPrice } from '../../lib/format';
 
 export function WebMcpPage() {
   useDocumentTitle('WebMCP Shop');
@@ -114,7 +114,7 @@ export function WebMcpPage() {
             <label>Search products<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, category or description" data-testid="webmcp-search" /></label>
             <label className={styles.checkbox}><input type="checkbox" checked={inStockOnly} onChange={event => setInStockOnly(event.target.checked)} data-testid="webmcp-in-stock" />In stock only</label>
           </div>
-          <p className={styles.muted} data-testid="webmcp-result-count">{visible.length} products · lowest price first</p>
+          <p className={styles.muted} data-testid="webmcp-result-count">{formatCount(visible.length, 'product')} · lowest price first</p>
           <div className={styles.productList}>
             {visible.map(product => <article key={product.id} className={styles.product} data-testid={`webmcp-product-${product.id}`}>
               <div className={styles.productInfo}><h3>{product.name}</h3><p>{product.category} · {product.stockQuantity} in stock</p><strong>{formatPrice(product.price)}</strong></div>

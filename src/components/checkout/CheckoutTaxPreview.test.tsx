@@ -57,4 +57,17 @@ describe('CheckoutTaxPreview', () => {
     act(() => { vi.advanceTimersByTime(300); });
     expect(await screen.findByTestId('checkout-tax-unavailable')).toHaveTextContent('VAT preview is unavailable right now.');
   });
+
+  it('B25 in bug mode', async () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+    vi.mocked(vatRates.preview).mockRejectedValue(notFound);
+
+    // when
+    renderWithProviders(<CheckoutTaxPreview country="Atlantis" cartTotal={10} />);
+    act(() => { vi.advanceTimersByTime(300); });
+
+    // then
+    expect(await screen.findByTestId('checkout-tax-unavailable')).toHaveTextContent('VAT preview is unavailable right now.');
+  });
 });

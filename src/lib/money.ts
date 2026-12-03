@@ -1,4 +1,5 @@
 import { formatPrice } from './format';
+import { bugOn } from './bugMode';
 
 // Prices, carts and orders are always USD. Another currency is a display conversion only:
 // checkout and payment still charge the USD amount.
@@ -24,6 +25,8 @@ export function roundHalfUp(value: number) {
 }
 
 export function convertFromUsd(amountUsd: number, rateToUsd: number) {
+  // Bug mode B20.
+  if (bugOn('B20')) return Math.floor((amountUsd / rateToUsd) * 100) / 100;
   return roundHalfUp(amountUsd / rateToUsd);
 }
 

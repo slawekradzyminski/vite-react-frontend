@@ -6,7 +6,7 @@ import { auth, cart } from '../../lib/api';
 import { Button } from '../ui/button';
 import { authStorage } from '../../lib/authStorage';
 import { hasRole } from '../../lib/roles';
-import { isDeliveryEnabled, isWarehouseEnabled } from '../../lib/runtimeConfig';
+import { isBugMode, isDeliveryEnabled, isWarehouseEnabled } from '../../lib/runtimeConfig';
 import { brandMarkSrc } from '../../lib/brandingAssets';
 import { CommerceTransportSelector } from './CommerceTransportSelector';
 import { CurrencySelector } from './CurrencySelector';
@@ -121,6 +121,15 @@ export function Navigation() {
                 data-testid="brand-logo"
               />
             </Link>
+
+            {isBugMode() && (
+              <span
+                className="shrink-0 rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-amber-900"
+                data-testid="training-mode-badge"
+              >
+                Training mode
+              </span>
+            )}
 
             <div className="hidden xl:flex xl:items-center xl:gap-2" data-testid="desktop-menu">
               {user?.data && authMenuItems.map((item) => {

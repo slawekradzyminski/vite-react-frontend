@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { tracking as trackingApi, warehouse } from '../../lib/api';
-import { formatPrice } from '../../lib/format';
+import { formatCount, formatPrice } from '../../lib/format';
 import { serverMessage } from '../../lib/requestErrors';
 import { validateTracking, validateWeight } from '../../lib/commerceValidation';
 import { CARRIER_FORMATS, type Carrier, type Shipment, type ShipmentStatus } from '../../types/commerce';
@@ -203,7 +203,7 @@ function PickList({ shipmentId }: { shipmentId: number }) {
   const list = data?.data;
   return (
     <div data-testid="warehouse-pick-list">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Pick list · {list?.totalUnits} units</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Pick list · {formatCount(list?.totalUnits ?? 0, 'unit')}</p>
       <ul className="mt-2 space-y-1 text-sm">
         {(list?.items ?? []).map((item) => (
           <li key={item.productId} className="flex justify-between gap-3" data-testid={`warehouse-pick-item-${item.productId}`}>
@@ -274,7 +274,7 @@ export function WarehouseBoard() {
             <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-testid={`warehouse-queue-order-${order.id}`}>
               <div className="text-sm">
                 <span className="font-medium text-slate-950">Order #{order.id}</span>
-                <span className="ml-2 text-slate-500">{order.username} · {order.items.reduce((sum, item) => sum + item.quantity, 0)} units · {formatPrice(order.totalAmount)} · placed {formatDateTime(order.createdAt)}</span>
+                <span className="ml-2 text-slate-500">{order.username} · {formatCount(order.items.reduce((sum, item) => sum + item.quantity, 0), 'unit')} · {formatPrice(order.totalAmount)} · placed {formatDateTime(order.createdAt)}</span>
               </div>
               <Button size="sm" onClick={() => release.mutate(order.id)} disabled={release.isPending} data-testid={`warehouse-release-${order.id}`}>Release to warehouse</Button>
             </li>
@@ -306,7 +306,7 @@ export function WarehouseBoard() {
                 >
                   <span>
                     <span className="font-medium text-slate-950">#{row.id}</span>{' '}
-                    <span className="text-slate-500">order #{row.orderId} · {row.totalUnits} units · {row.username}</span>
+                    <span className="text-slate-500">order #{row.orderId} · {formatCount(row.totalUnits ?? 0, 'unit')} · {row.username}</span>
                     {row.locationCode && (
                       <span className="ml-2 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-slate-700" data-testid={`warehouse-shipment-location-${row.id}`}>
                         {row.locationCode}{(row.parcelCount ?? 1) > 1 ? ` · parcel ${row.parcelIndex}/${row.parcelCount}` : ''}

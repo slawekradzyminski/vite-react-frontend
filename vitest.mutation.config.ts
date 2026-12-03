@@ -11,6 +11,7 @@ export default defineConfig({
       'src/lib/trafficPresentation.test.ts',
       'src/lib/commerceTransport.test.ts',
       'src/lib/runtimeConfig.test.ts',
+      'src/lib/bugMode.test.ts',
       'src/lib/sse.test.ts',
       'src/lib/reservation.test.ts',
       'src/lib/api.test.ts',

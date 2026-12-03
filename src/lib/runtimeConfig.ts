@@ -120,3 +120,15 @@ export const getAbsoluteApiUrl = (
   env: RuntimeEnv = import.meta.env,
   location: RuntimeLocation = window.location,
 ) => new URL(path, `${getApiBaseUrl(env, location)}/`).toString();
+
+// Set at container start by deploy/docker-entrypoint.d/40-app-config.sh into /config.js, which
+// index.html loads before the bundle, so one image serves both modes without a rebuild.
+export type AppConfig = { mode?: string | null };
+
+type BugModeLocation = Pick<Location, 'hostname'>;
+
+// Training mode is for local stacks only; the public deployment never honours it.
+export const isBugMode = (
+  config: AppConfig | undefined = window.__APP_CONFIG__,
+  location: BugModeLocation = window.location,
+) => config?.mode === 'training' && !location.hostname.endsWith('byst.re');

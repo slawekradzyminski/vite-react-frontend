@@ -4,6 +4,7 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useMoney } from '../../hooks/useMoney';
 import { formatPercent } from '../../lib/money';
 import { responseStatus } from '../../lib/requestErrors';
+import { bugOn } from '../../lib/bugMode';
 
 export const TAX_PREVIEW_DEBOUNCE_MS = 300;
 
@@ -27,7 +28,8 @@ export function CheckoutTaxPreview({ country, cartTotal }: { country: string; ca
     return <p className="mb-3 text-sm text-slate-500" data-testid="checkout-tax-loading">Calculating VAT…</p>;
   }
   if (preview.isError) {
-    const unknown = responseStatus(preview.error) === 404;
+    // Bug mode B25.
+    const unknown = !bugOn('B25') && responseStatus(preview.error) === 404;
     return (
       <p className="mb-3 text-sm text-slate-500" data-testid="checkout-tax-unavailable">
         {unknown ? `No VAT rate for "${debouncedCountry}"; the order is placed without VAT.` : 'VAT preview is unavailable right now.'}

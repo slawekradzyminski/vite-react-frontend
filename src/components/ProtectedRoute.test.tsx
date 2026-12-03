@@ -284,4 +284,37 @@ const fulfillAuth = (
     });
     consoleSpy.mockRestore();
   });
-}); 
+
+  it('B27 in bug mode', async () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+    localStorage.setItem('token', 'fake-token');
+    vi.mocked(auth.me).mockResolvedValue(fulfillAuth([Role.CLIENT]));
+
+    // when
+    renderWithProviders(
+      <ProtectedRoute requiredRole="ADMIN">
+        <TestComponent />
+      </ProtectedRoute>
+    );
+
+    // then
+    expect(await screen.findByText('Protected Content')).toBeInTheDocument();
+    expect(screen.queryByTestId('home-page')).not.toBeInTheDocument();
+  });
+
+  it('B27 in bug mode keeps the login redirect', () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+
+    // when
+    renderWithProviders(
+      <ProtectedRoute requiredRole="ADMIN">
+        <TestComponent />
+      </ProtectedRoute>
+    );
+
+    // then
+    expect(screen.getByText('Login Page')).toBeInTheDocument();
+  });
+});

@@ -13,6 +13,7 @@ import { Surface } from '../ui/surface';
 import { Textarea } from '../ui/textarea';
 import { AdminSectionNav } from './AdminSectionNav';
 import { formatDateTime } from '../../lib/commerceFormat';
+import { formatCount } from '../../lib/format';
 
 const PAGE_SIZE = 20;
 const DEFAULT_THRESHOLD = 5;
@@ -130,7 +131,7 @@ export function AdminInventory() {
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Inventory</h1>
           <p className="mt-2 text-sm text-slate-600">Review availability and record stock movements.</p>
         </div>
-        <p className="text-sm text-slate-500" data-testid="inventory-result-count">{listQuery.data?.data.totalElements ?? 0} products</p>
+        <p className="text-sm text-slate-500" data-testid="inventory-result-count">{formatCount(listQuery.data?.data.totalElements ?? 0, 'product')}</p>
       </div>
 
       <Surface variant="default" padding="md" data-testid="inventory-filters">

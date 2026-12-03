@@ -106,4 +106,29 @@ describe('CardPaymentForm', () => {
     expect(screen.getByTestId('payment-submit')).toBeDisabled();
     expect(screen.getByTestId('payment-submit')).toHaveTextContent('Processing payment…');
   });
+
+  it('formats a large amount with grouping and both decimals', () => {
+    // given / when
+    renderForm({ amountDue: 1029.9 });
+    // then
+    expect(screen.getByTestId('payment-submit')).toHaveTextContent('Pay $1,029.90');
+  });
+
+  it('B22 in bug mode', () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+    // when
+    renderForm({ amountDue: 1029.9 });
+    // then
+    expect(screen.getByTestId('payment-submit')).toHaveTextContent('Pay $1029.9');
+  });
+
+  it('B22 in bug mode keeps the processing label', () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+    // when
+    renderForm({ submitting: true });
+    // then
+    expect(screen.getByTestId('payment-submit')).toHaveTextContent('Processing payment…');
+  });
 });

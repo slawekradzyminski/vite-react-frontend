@@ -1,3 +1,4 @@
+import { bugOn } from './bugMode';
 import { CARRIER_FORMATS, type Carrier, type CouponType, type ReviewRequest } from '../types/commerce';
 
 // Client-side mirrors of the backend rules, so forms explain problems before a round trip.
@@ -73,6 +74,8 @@ export function zipCode(requiredMessage: string) {
   return (value: string | undefined) => {
     const trimmed = (value ?? '').trim();
     if (!trimmed) return requiredMessage;
+    // Bug mode B21.
+    if (bugOn('B21')) return /^(?:[0-9]{2}(?:-[0-9]{3})?|[0-9]{5})$/.test(trimmed) || ZIP_CODE_MESSAGE;
     return ZIP_CODE_PATTERN.test(trimmed) || ZIP_CODE_MESSAGE;
   };
 }

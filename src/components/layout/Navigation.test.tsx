@@ -63,6 +63,27 @@ describe('Navigation', () => {
     expect(screen.queryByText('Logout')).not.toBeInTheDocument();
   });
 
+  it('shows no training-mode badge when bug mode is off', () => {
+    // when
+    renderWithProviders(<Navigation />);
+
+    // then
+    expect(screen.queryByTestId('training-mode-badge')).not.toBeInTheDocument();
+  });
+
+  it('shows the training-mode badge next to the brand when bug mode is on, signed out too', () => {
+    // given
+    window.__APP_CONFIG__ = { mode: 'training' };
+
+    // when
+    renderWithProviders(<Navigation />);
+
+    // then
+    const badge = screen.getByTestId('training-mode-badge');
+    expect(badge).toHaveTextContent('Training mode');
+    expect(screen.getByTestId('brand-link').nextElementSibling).toBe(badge);
+  });
+
   it('keeps the session when an auth page is rendered while authenticated (BUG-003)', async () => {
     // given
     localStorage.setItem('token', 'fake-token');

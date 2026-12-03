@@ -122,6 +122,13 @@ The frontend runtime behavior is controlled by these environment variables. Vite
 - `VITE_DOCKER`
   Dev-only flag. When `true`, Vite development mode targets `http://host.docker.internal:4001` instead of `http://localhost:4001`.
 
+Two settings are read by the nginx image when the container starts, so they need no rebuild. `deploy/docker-entrypoint.d/40-app-config.sh` writes them to `/config.js` (sent with `Cache-Control: no-cache`), which `index.html` loads before the bundle; outside the image `public/config.js` leaves them unset:
+
+- `APP_BUG_MODE`
+  Optional, default off (`true`/`on`/`yes`/`1` or `false`/`off`/`no`/`0`, any case; anything else stops the container). Training mode for manual-testing classes on a local stack: the app shows a "Training mode" badge and plants defects for students to find. Never on `*.byst.re`.
+- `APP_DEPLOYMENT`
+  Optional. With `production`, a container started with `APP_BUG_MODE` on exits before nginx starts.
+
 Default behavior by profile:
 
 - local Vite dev: API `http://localhost:4001` (warehouse, payment and notification calls too, unless `VITE_WAREHOUSE_API_BASE_URL`, `VITE_PAYMENT_API_BASE_URL` or `VITE_NOTIFICATION_API_BASE_URL` is set), reset base `${window.location.origin}/reset`
