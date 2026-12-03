@@ -145,6 +145,30 @@ describe('OrderList', () => {
     });
   });
 
+  it('counts order lines in the right number', async () => {
+    // given
+    const line = { productId: 1, productName: 'Test Product', quantity: 1, unitPrice: 10, totalPrice: 10 };
+    (orders.getUserOrders as Mock).mockResolvedValueOnce({
+      data: {
+        content: [
+          { id: 1, status: 'PENDING' as OrderStatus, totalAmount: 10, createdAt: '2023-01-01T12:00:00Z', items: [{ ...line, id: 1 }] },
+          { id: 2, status: 'PAID' as OrderStatus, totalAmount: 20, createdAt: '2023-01-02T12:00:00Z', items: [{ ...line, id: 2 }, { ...line, id: 3, productId: 2 }] },
+        ],
+        totalPages: 1,
+        totalElements: 2,
+        size: 10,
+        number: 0,
+      },
+    });
+
+    // when
+    renderWithProviders();
+
+    // then
+    expect(await screen.findByTestId('order-items-count-1')).toHaveTextContent(/^1 item$/);
+    expect(screen.getByTestId('order-items-count-2')).toHaveTextContent(/^2 items$/);
+  });
+
   it('filters orders by status when status filter is changed', async () => {
     // given
     const mockOrders = {
