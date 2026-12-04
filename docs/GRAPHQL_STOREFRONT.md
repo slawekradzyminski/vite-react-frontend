@@ -84,4 +84,4 @@ Traffic Monitor now distinguishes REST, GraphQL, and native gRPC events.
 GraphQL errors are shown in red even with HTTP 200; gRPC uses native status codes.
 The page exposes the current traffic session ID for GraphiQL headers or grpcurl
 metadata. New protocol records contain safe operation metadata only. See the
-[protocol testing lab](https://github.com/slawekradzyminski/awesome-localstack/blob/main/docs/PROTOCOL_TESTING_LAB.md).
+[protocol testing lab](https://github.com/slawekradzyminski/awesome-localstack/blob/main/docs-site/docs/reference/PROTOCOL_TESTING_LAB.md).
