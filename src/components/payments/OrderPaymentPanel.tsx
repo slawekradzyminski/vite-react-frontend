@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
-import { payments } from '../../lib/api';
+import { useOrderPayments } from '../../hooks/usePaymentInProgress';
 import { describeCard, describePaymentFailure, formatMoney, orderAmountDue } from '../../lib/payment';
 import { isPaymentEnabled } from '../../lib/runtimeConfig';
 import { useMoney } from '../../hooks/useMoney';
@@ -39,11 +38,7 @@ function PaymentFacts({ payment }: { payment: Payment }) {
 
 /** Card payments for an order (newest first) and a "Pay now" entry point while it is PENDING. */
 export function OrderPaymentPanel({ order }: { order: Order }) {
-  const paymentsQuery = useQuery({
-    queryKey: ['payments', order.id],
-    queryFn: () => payments.forOrder(order.id),
-    retry: false,
-  });
+  const paymentsQuery = useOrderPayments(order);
   // The signed-in user is already cached by the route guard; no need to refetch it here.
   const { data: me } = useMe();
   const list = paymentsQuery.data?.data ?? [];
@@ -52,7 +47,8 @@ export function OrderPaymentPanel({ order }: { order: Order }) {
   const amountDue = orderAmountDue(order);
   // Payment records show what was charged; the amount still due follows the display currency.
   const { formatMoney: formatDisplay } = useMoney();
-  const canPay = order.status === 'PENDING' && ownsOrder && amountDue > 0;
+  const processing = order.status === 'PENDING' && latest?.status === 'PROCESSING';
+  const canPay = order.status === 'PENDING' && ownsOrder && amountDue > 0 && !processing;
 
   return (
     <Surface variant="inset" padding="md" className="mb-6" data-testid="order-payment-panel">
@@ -68,7 +64,9 @@ export function OrderPaymentPanel({ order }: { order: Order }) {
           </Link>
         )}
       </div>
-      {order.status === 'PENDING' && (
+      {processing ? (
+        <p className="mb-3 text-sm text-amber-800" role="status" data-testid="order-payment-processing">The card provider is still confirming the payment of {formatDisplay(amountDue)}. This page updates when it settles.</p>
+      ) : order.status === 'PENDING' && (
         <p className="mb-3 text-sm text-amber-800" data-testid="order-payment-awaiting">Awaiting payment of {formatDisplay(amountDue)}.</p>
       )}
       {paymentsQuery.isLoading && <p className="text-sm text-slate-500" data-testid="order-payment-loading">Loading payments…</p>}

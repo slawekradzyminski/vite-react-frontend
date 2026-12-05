@@ -50,7 +50,7 @@ describe('CartCouponPanel', () => {
     vi.mocked(cartCoupon.remove).mockResolvedValue({ data: {} } as never);
     renderWithProviders(<CartCouponPanel />);
 
-    expect(await screen.findByTestId('cart-coupon-invalid')).toHaveTextContent('Order subtotal must be at least 100.00');
+    expect(await screen.findByTestId('cart-coupon-invalid')).toHaveTextContent('Order subtotal must be at least $100.00');
     expect(screen.queryByTestId('cart-coupon-discount')).not.toBeInTheDocument();
     await userEvent.click(screen.getByTestId('cart-coupon-remove'));
     await waitFor(() => expect(cartCoupon.remove).toHaveBeenCalled());

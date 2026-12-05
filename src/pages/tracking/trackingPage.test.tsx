@@ -69,7 +69,23 @@ describe('TrackingPage', () => {
     expect(await screen.findByTestId('public-tracking-not-found')).toHaveTextContent('No parcel with tracking number 0000000000 was found.');
   });
 
-  it('reports other lookup failures', async () => {
+  it('drops the previous lookup result when the new entry is invalid', async () => {
+    // given a lookup that found no parcel
+    vi.mocked(tracking.byNumber).mockRejectedValue(Object.assign(new Error('nf'), { isAxiosError: true, response: { status: 404 } }));
+    renderAt('/track/0000000000');
+    await screen.findByTestId('public-tracking-not-found');
+
+    // when
+    await userEvent.clear(screen.getByTestId('public-tracking-input'));
+    await userEvent.type(screen.getByTestId('public-tracking-input'), 'abc!!');
+    await userEvent.click(screen.getByTestId('public-tracking-submit'));
+
+    // then
+    expect(await screen.findByTestId('public-tracking-input-error')).toBeInTheDocument();
+    expect(screen.queryByTestId('public-tracking-not-found')).not.toBeInTheDocument();
+  });
+
+    it('reports other lookup failures', async () => {
     vi.mocked(tracking.byNumber).mockRejectedValue(new Error('down'));
     renderAt('/track/1111111111');
 

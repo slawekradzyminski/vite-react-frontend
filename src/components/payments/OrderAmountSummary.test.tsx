@@ -40,4 +40,25 @@ describe('OrderAmountSummary', () => {
     // then
     expect(screen.getByTestId('payment-order-vat-label')).toHaveTextContent(/^incl\. VAT$/);
   });
+
+  it('shows no amount due for a paid or a cancelled order', () => {
+    // given a $44.99 order paid by card, and the same order cancelled
+    const paid = orderFixture({ status: 'PAID', totalAmount: 44.99, amountDue: null });
+    const cancelled = orderFixture({ status: 'CANCELLED', totalAmount: 44.99, amountDue: null });
+
+    // when
+    const { unmount } = render(<OrderAmountSummary order={paid} />);
+
+    // then
+    expect(screen.getByTestId('payment-order-amount-due-label')).toHaveTextContent('Paid by card');
+    expect(screen.getByTestId('payment-order-amount-due')).toHaveTextContent('$44.99');
+    unmount();
+
+    // when
+    render(<OrderAmountSummary order={cancelled} />);
+
+    // then
+    expect(screen.getByTestId('payment-order-amount-due-label')).toHaveTextContent('Amount due');
+    expect(screen.getByTestId('payment-order-amount-due')).toHaveTextContent('$0.00');
+  });
 });

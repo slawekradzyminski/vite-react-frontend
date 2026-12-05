@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { loyalty } from '../../lib/api';
 import { LOYALTY_ACCOUNT_QUERY_KEY } from '../../lib/tenderQueryKeys';
-import { formatPrice } from '../../lib/format';
+import { useMoney } from '../../hooks/useMoney';
 import { formatPoints } from '../../lib/payment';
 import { Badge } from '../ui/badge';
 import type { LoyaltyTier } from '../../types/commerce';
@@ -16,6 +16,8 @@ const NEXT_TIER: Record<LoyaltyTier, { name: string; at: number } | null> = {
 
 /** Balance, tier, value at checkout and lifetime points of the signed-in customer. */
 export function LoyaltyAccountSummary() {
+  // Values follow the display currency, like the cart's "worth" line.
+  const { formatMoney } = useMoney();
   const account = useQuery({ queryKey: LOYALTY_ACCOUNT_QUERY_KEY, queryFn: loyalty.account, retry: false });
 
   if (account.isLoading) return <p className="text-sm text-slate-500" data-testid="loyalty-account-loading">Loading your points…</p>;
@@ -34,7 +36,7 @@ export function LoyaltyAccountSummary() {
         </div>
         <div className="rounded-[1.25rem] border border-stone-200 bg-stone-50/80 p-4">
           <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">Worth at checkout</dt>
-          <dd className="mt-1 text-2xl font-semibold text-slate-950" data-testid="loyalty-value">{formatPrice(valueOfBalance)}</dd>
+          <dd className="mt-1 text-2xl font-semibold text-slate-950" data-testid="loyalty-value">{formatMoney(valueOfBalance)}</dd>
         </div>
         <div className="rounded-[1.25rem] border border-stone-200 bg-stone-50/80 p-4">
           <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">Tier</dt>
@@ -47,8 +49,12 @@ export function LoyaltyAccountSummary() {
       </dl>
       <p className="mt-3 text-sm text-slate-600" data-testid="loyalty-next-tier">
         {next
-          ? `${formatPoints(Math.max(next.at - lifetimeEarned, 0))} more lifetime points to reach ${next.name}. 100 points = $1.00 at checkout.`
-          : 'You are at the top tier. 100 points = $1.00 at checkout.'}
+          ? `${formatPoints(Math.max(next.at - lifetimeEarned, 0))} more lifetime points to reach ${next.name}. 100 points = ${formatMoney(1)} at checkout.`
+          : `You are at the top tier. 100 points = ${formatMoney(1)} at checkout.`}
+      </p>
+      {/* The gift card part of an order earns points too; only the part paid with points does not. */}
+      <p className="mt-1 text-sm text-slate-600" data-testid="loyalty-earning-rule">
+        Paid orders earn 1 point per full {formatMoney(1)}, including the part paid with a gift card. The part paid with points earns none.
       </p>
     </div>
   );

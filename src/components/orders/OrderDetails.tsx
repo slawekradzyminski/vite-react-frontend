@@ -14,6 +14,8 @@ import { useToast } from '../../hooks/useToast';
 import { Surface } from '../ui/surface';
 import { Badge } from '../ui/badge';
 import { OrderPaymentSection } from '../payments/OrderPaymentPanel';
+import { usePaymentInProgress } from '../../hooks/usePaymentInProgress';
+import { formatPoints, orderCardLine } from '../../lib/payment';
 import { useMoney } from '../../hooks/useMoney';
 import { parseRouteId } from '../../lib/routeIds';
 import { retryServerErrors } from '../../lib/requestErrors';
@@ -49,6 +51,8 @@ export const OrderDetails = () => {
 
   const isAdmin = userData?.data?.roles?.includes(Role.ADMIN);
   const order = orderData?.data;
+  // A card payment that is still processing may capture at any moment: no cancel until it settles.
+  const paymentInProgress = usePaymentInProgress(order);
 
   // State to track the selected status in the dropdown
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus | null>(null);
@@ -234,6 +238,18 @@ export const OrderDetails = () => {
           <p className="font-semibold text-slate-700">Total</p>
           <p className="font-bold text-lg text-slate-950" data-testid="order-details-total-amount">{formatMoney(order.totalAmount)}</p>
         </div>
+        {((order.giftCardAmount ?? 0) > 0 || (order.pointsAmount ?? 0) > 0) && (
+          // Gift card and points pay part of the total; without these lines Total and Payment disagree.
+          <div className="mt-2 space-y-1 text-sm" data-testid="order-details-tenders">
+            {(order.giftCardAmount ?? 0) > 0 && (
+              <div className="flex items-center justify-between"><span className="text-slate-600">Gift card {order.giftCardCode}</span><span className="text-emerald-700" data-testid="order-details-gift-card">−{formatMoney(order.giftCardAmount ?? 0)}</span></div>
+            )}
+            {(order.pointsAmount ?? 0) > 0 && (
+              <div className="flex items-center justify-between"><span className="text-slate-600">{formatPoints(order.pointsRedeemed ?? 0)} loyalty points</span><span className="text-emerald-700" data-testid="order-details-points">−{formatMoney(order.pointsAmount ?? 0)}</span></div>
+            )}
+            <div className="flex items-center justify-between font-medium"><span className="text-slate-700" data-testid="order-details-card-label">{orderCardLine(order).label}</span><span className="text-slate-950" data-testid="order-details-card-amount">{formatMoney(orderCardLine(order).amount)}</span></div>
+          </div>
+        )}
         <OrderVat order={order} />
       </Surface>
 
@@ -265,7 +281,7 @@ export const OrderDetails = () => {
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="order-details-actions">
-        {order.status === 'PENDING' && (
+        {order.status === 'PENDING' && !paymentInProgress && (
           <button
             onClick={handleCancelOrder}
             className="self-start rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"

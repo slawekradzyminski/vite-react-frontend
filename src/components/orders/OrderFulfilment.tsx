@@ -3,7 +3,9 @@ import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { returns, warehouse } from '../../lib/api';
 import { responseStatus, serverMessage } from '../../lib/requestErrors';
-import type { ReturnReason, Shipment } from '../../types/commerce';
+import type { ReturnReason, ReturnRequest, Shipment } from '../../types/commerce';
+import { useMoney } from '../../hooks/useMoney';
+import { returnableUnits } from '../../lib/returns';
 import type { Order } from '../../types/order';
 import { formatDateTime, selectClassName } from '../../lib/commerceFormat';
 import { StatusBadge } from '../commerce/shared';
@@ -20,6 +22,35 @@ const REASONS: { value: ReturnReason; label: string }[] = [
   { value: 'NOT_AS_DESCRIBED', label: 'Not as described' },
   { value: 'NO_LONGER_NEEDED', label: 'No longer needed' },
 ];
+
+// The largest page the returns list serves; a customer with more returns than this is not realistic.
+const RETURNS_PAGE_SIZE = 100;
+
+/** The returns of this order with their status and refund, so the order page tells the whole story. */
+function OrderReturns({ orderReturns }: { orderReturns: ReturnRequest[] }) {
+  const { formatMoney } = useMoney();
+  if (orderReturns.length === 0) return null;
+  return (
+    <div className="mb-4" data-testid="order-returns">
+      <h3 className="mb-2 text-sm font-semibold text-slate-900">Returns</h3>
+      <ul className="space-y-2 text-sm">
+        {orderReturns.map((request) => (
+          <li key={request.id} className="flex flex-wrap items-center justify-between gap-2" data-testid={`order-return-${request.id}`}>
+            <span className="flex items-center gap-2">
+              <span className="font-medium text-slate-900">Return #{request.id}</span>
+              <StatusBadge status={request.status} testId={`order-return-status-${request.id}`} />
+              <span className="text-slate-600">{(request.items ?? []).map((line) => `${line.quantity} × ${line.productName}`).join(', ')}</span>
+            </span>
+            <span className="text-slate-700" data-testid={`order-return-refund-${request.id}`}>
+              {request.refundAmount != null ? `Refunded ${formatMoney(request.refundAmount)}` : request.status === 'REJECTED' ? 'No refund' : `Estimated refund ${formatMoney(request.estimatedRefund ?? 0)}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Link to="/returns" className="mt-2 inline-block text-sm text-sky-700 hover:underline" data-testid="order-returns-link">All my returns</Link>
+    </div>
+  );
+}
 
 const STEPS = ['AWAITING_PICK', 'PICKED', 'PACKED', 'SHIPPED', 'DELIVERED'] as const;
 
@@ -84,6 +115,17 @@ export function OrderFulfilment({ order }: { order: Order }) {
     retry: false,
     enabled: !knownUnreleased,
   });
+  // Returns exist only for delivered orders; the warehouse lists them per customer, not per order.
+  const delivered = order.status === 'DELIVERED';
+  const myReturns = useQuery({
+    queryKey: ['my-returns', 'page', RETURNS_PAGE_SIZE],
+    queryFn: async () => (await returns.mine(0, RETURNS_PAGE_SIZE)).data,
+    retry: false,
+    enabled: delivered,
+  });
+  const orderReturns = (myReturns.data?.content ?? []).filter((request) => request.orderId === order.id);
+  const returnable = returnableUnits(order, orderReturns);
+  const returnableTotal = [...returnable.values()].reduce((sum, units) => sum + units, 0);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReturnReason>('DAMAGED');
   const [comment, setComment] = useState('');
@@ -131,15 +173,18 @@ export function OrderFulfilment({ order }: { order: Order }) {
         </div>
       )}
 
-      {order.status === 'DELIVERED' && (
+      {delivered && (
         <div className="mt-5 border-t border-stone-200 pt-4">
+          <OrderReturns orderReturns={orderReturns} />
           {created && (
             <p className="mb-3 text-sm text-emerald-700" role="status" data-testid="order-return-created">
               Return #{created} requested. <Link to="/returns" className="underline" data-testid="order-return-created-link">Track it in My returns</Link>
             </p>
           )}
-          {!open ? (
-            <Button variant="outline" onClick={() => setOpen(true)} data-testid="order-return-open">Request a return</Button>
+          {myReturns.isSuccess && returnableTotal === 0 ? (
+            <p className="text-sm text-slate-600" data-testid="order-return-none-left">Every unit of this order is already in a return, so there is nothing left to return.</p>
+          ) : !open ? (
+            <Button variant="outline" onClick={() => setOpen(true)} disabled={myReturns.isLoading} data-testid="order-return-open">Request a return</Button>
           ) : (
             <form
               className="space-y-3"
@@ -150,14 +195,14 @@ export function OrderFulfilment({ order }: { order: Order }) {
               data-testid="order-return-form"
             >
               <p className="text-sm text-slate-600">Choose how many units of each product you are sending back.</p>
-              {order.items.map((item) => (
+              {order.items.filter((item) => (returnable.get(item.productId) ?? item.quantity) > 0).map((item) => (
                 <div key={item.productId} className="flex items-center justify-between gap-3" data-testid={`order-return-line-${item.productId}`}>
-                  <Label htmlFor={`order-return-qty-${item.productId}`} className="text-sm">{item.productName} <span className="text-slate-500">(bought {item.quantity})</span></Label>
+                  <Label htmlFor={`order-return-qty-${item.productId}`} className="text-sm">{item.productName} <span className="text-slate-500">(bought {item.quantity}, {returnable.get(item.productId) ?? item.quantity} returnable)</span></Label>
                   <Input
                     id={`order-return-qty-${item.productId}`}
                     type="number"
                     min={0}
-                    max={item.quantity}
+                    max={returnable.get(item.productId) ?? item.quantity}
                     value={quantities[item.productId] ?? '0'}
                     onChange={(event) => setQuantities({ ...quantities, [item.productId]: event.target.value })}
                     className="w-24"

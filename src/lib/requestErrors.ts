@@ -1,7 +1,20 @@
 import axios from 'axios';
 
+// GraphQL answers 200 with errors[].extensions.code; these codes mean the same as their HTTP status.
+const GRAPHQL_STATUS: Record<string, number> = {
+  BAD_REQUEST: 400, FORBIDDEN: 403, NOT_FOUND: 404, CONFLICT: 409,
+};
+
+function graphqlCode(error: unknown) {
+  return error instanceof Error && error.name === 'CommerceGraphQlError' && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : undefined;
+}
+
 export function responseStatus(error: unknown) {
-  return axios.isAxiosError(error) ? error.response?.status : undefined;
+  if (axios.isAxiosError(error)) return error.response?.status;
+  const code = graphqlCode(error);
+  return code === undefined ? undefined : GRAPHQL_STATUS[code];
 }
 
 // The backend rejected the credentials themselves. The axios interceptors only let a 401 through
@@ -37,6 +50,10 @@ export function describeCartError(error: unknown, fallback: string) {
   }
 }
 
+// Keys of the generic error envelope ({timestamp, status, error, path}) sent for unreadable
+// bodies: they describe the request, not what went wrong, so they are never shown as a message.
+const ENVELOPE_KEYS = new Set(['timestamp', 'path', 'status', 'trace', 'requestId']);
+
 // Prefers the backend's explanation: ErrorDto.message, then the first field
 // validation message, then {"error": "..."} maps.
 export function serverMessage(error: unknown, fallback: string) {
@@ -45,7 +62,12 @@ export function serverMessage(error: unknown, fallback: string) {
   if (!data || typeof data !== 'object') return fallback;
   const record = data as Record<string, unknown>;
   if (typeof record.message === 'string' && record.message.trim()) return record.message;
-  const firstText = Object.values(record).find((value): value is string => typeof value === 'string' && value.trim() !== '');
+  // In the envelope "error" is only the reason phrase ("Bad Request").
+  const envelope = 'timestamp' in record;
+  const firstText = Object.entries(record)
+    .filter(([key]) => !ENVELOPE_KEYS.has(key) && !(envelope && key === 'error'))
+    .map(([, value]) => value)
+    .find((value): value is string => typeof value === 'string' && value.trim() !== '');
   return firstText ?? fallback;
 }
 

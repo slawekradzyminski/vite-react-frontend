@@ -4,6 +4,7 @@ import { cartCoupon } from '../../lib/api';
 import { CART_COUPON_QUERY_KEY } from '../../lib/commerceQueryKeys';
 import { useMoney } from '../../hooks/useMoney';
 import { serverMessage } from '../../lib/requestErrors';
+import { localiseCouponMessage } from '../../lib/couponMessage';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -57,7 +58,7 @@ export function CartCouponPanel() {
             </dl>
           ) : (
             <p className="text-sm text-amber-800" role="status" data-testid="cart-coupon-invalid">
-              This coupon does not apply right now: {cart?.couponMessage}
+              This coupon does not apply right now: {localiseCouponMessage(cart?.couponMessage ?? '', formatMoney)}
             </p>
           )}
         </div>
@@ -77,7 +78,7 @@ export function CartCouponPanel() {
           <Button type="submit" disabled={!code.trim() || apply.isPending} data-testid="cart-coupon-apply">{apply.isPending ? 'Applying…' : 'Apply'}</Button>
         </form>
       )}
-      {error && <p className="mt-2 text-sm text-red-700" role="alert" data-testid="cart-coupon-error">{error}</p>}
+      {error && <p className="mt-2 text-sm text-red-700" role="alert" data-testid="cart-coupon-error">{localiseCouponMessage(error, formatMoney)}</p>}
     </div>
   );
 }

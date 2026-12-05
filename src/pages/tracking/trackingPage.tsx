@@ -79,7 +79,8 @@ export function TrackingPage() {
           <p className="mt-2 text-sm text-red-600" id={fieldErrorId('tracking-number-input')} data-testid="public-tracking-input-error">{errors.trackingNumber.message}</p>
         )}
       </Surface>
-      {current && (
+      {/* An invalid entry replaces the previous lookup: its old result would contradict the error. */}
+      {current && !errors.trackingNumber && (
         <Surface variant="default" padding="lg" data-testid="public-tracking-result">
           <TrackingResult key={current} trackingNumber={current} />
         </Surface>

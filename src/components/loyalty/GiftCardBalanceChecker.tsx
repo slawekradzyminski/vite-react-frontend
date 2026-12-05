@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { giftCards } from '../../lib/api';
-import { formatPrice } from '../../lib/format';
+import { useMoney } from '../../hooks/useMoney';
 import { formatDate } from '../../lib/commerceFormat';
 import { responseStatus, serverMessage } from '../../lib/requestErrors';
 import { Button } from '../ui/button';
@@ -11,6 +11,7 @@ import { StatusBadge } from '../commerce/shared';
 
 /** Looks up a gift card's remaining balance, status and expiry by its code. */
 export function GiftCardBalanceChecker() {
+  const { formatMoney } = useMoney();
   const [code, setCode] = useState('');
   const check = useMutation({ mutationFn: (value: string) => giftCards.balance(value) });
   const result = check.data?.data;
@@ -40,7 +41,7 @@ export function GiftCardBalanceChecker() {
           <dt className="text-slate-500">Code</dt>
           <dd className="font-mono text-slate-900" data-testid="gift-card-checker-code">{result.code}</dd>
           <dt className="text-slate-500">Balance</dt>
-          <dd className="font-semibold text-slate-950" data-testid="gift-card-checker-balance">{formatPrice(result.balance ?? 0)}</dd>
+          <dd className="font-semibold text-slate-950" data-testid="gift-card-checker-balance">{formatMoney(result.balance ?? 0)}</dd>
           <dt className="text-slate-500">Status</dt>
           <dd><StatusBadge status={result.status} testId="gift-card-checker-status" /></dd>
           {result.expiresAt && (
