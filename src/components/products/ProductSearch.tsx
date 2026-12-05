@@ -189,6 +189,14 @@ export function ProductSearch() {
   const lastShown = bugOn('B23') ? filters.page * SEARCH_PAGE_SIZE : Math.min(filters.page * SEARCH_PAGE_SIZE, totalElements);
   const goToPage = (page: number) => updateFilters({ page: page > 1 ? String(page) : null });
 
+  // A rejected filter or a failed load never produces a result: say so instead of "Searching" forever.
+  const heroSummary = () => {
+    if (result) return `${totalElements} ${totalElements === 1 ? 'product matches' : 'products match'}`;
+    if (hasValidationErrors) return 'Fix the filters to search';
+    if ((search.isError && !search.isFetching) || malformed) return 'Search unavailable';
+    return 'Searching the catalogue';
+  };
+
   const renderResults = () => {
     if (search.isLoading) {
       return <div className="rounded-[1.75rem] border border-stone-200/80 bg-white/84 px-6 py-12 text-center text-slate-500" data-testid="product-list-loading">Loading products...</div>;
@@ -257,7 +265,7 @@ export function ProductSearch() {
 
   return (
     <div className="space-y-6 pb-10" data-testid="products-page">
-      <ProductsHero summary={result ? `${totalElements} ${totalElements === 1 ? 'product matches' : 'products match'}` : 'Searching the catalogue'} />
+      <ProductsHero summary={heroSummary()} />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[280px_minmax(0,1fr)]" data-testid="products-layout">
         <CatalogFilters activeCount={filters.categories.length + (filters.minPrice || filters.maxPrice ? 1 : 0) + (filters.minRating ? 1 : 0) + (filters.inStock ? 1 : 0)}>
@@ -276,7 +284,7 @@ export function ProductSearch() {
                 >
                   All Products
                 </button>
-                {facetCategories.length === 0 && !search.isLoading && (
+                {facetCategories.length === 0 && !search.isLoading && !hasValidationErrors && (
                   <p className="text-sm text-slate-500" data-testid="products-categories-empty">No categories match</p>
                 )}
                 <ul className="space-y-1" data-testid="products-categories-list">

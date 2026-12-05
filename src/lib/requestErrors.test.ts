@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
-import { describeCartError, isSessionRejected, isTimeout, retryServerErrors, serverFieldErrors, serverMessage } from './requestErrors';
+import { describeCartError, isSessionRejected, isTimeout, responseStatus, retryServerErrors, serverFieldErrors, serverMessage } from './requestErrors';
+import { CommerceGraphQlError } from './commerceGraphql';
 
 const httpError = (status: number) =>
   new AxiosError('failed', 'ERR', undefined, undefined, {
@@ -52,6 +53,14 @@ describe('serverMessage', () => {
     expect(serverMessage(axiosError({ error: 'lowStockThreshold must be at least 1' }), 'fallback')).toBe('lowStockThreshold must be at least 1');
   });
 
+  it('never shows the generic error envelope of an unreadable body as the message', () => {
+    // given the body sent for a quantity that does not fit an integer
+    const envelope = { timestamp: '2026-12-04T18:09:46.954+00:00', status: 400, error: 'Bad Request', path: '/api/v1/admin/purchase-orders' };
+
+    // when / then
+    expect(serverMessage(axiosError(envelope), 'Unable to create the purchase order.')).toBe('Unable to create the purchase order.');
+  });
+
   it('uses the fallback for non-HTTP errors and empty bodies', () => {
     expect(serverMessage(new Error('boom'), 'fallback')).toBe('fallback');
     expect(serverMessage(axiosError(null), 'fallback')).toBe('fallback');
@@ -100,5 +109,17 @@ describe('isTimeout', () => {
     expect(isTimeout(new AxiosError('Network Error', 'ERR_NETWORK'))).toBe(false);
     expect(isTimeout(httpError(504))).toBe(false);
     expect(isTimeout(new Error('timeout'))).toBe(false);
+  });
+});
+
+describe('responseStatus', () => {
+  it('reads the HTTP status of a GraphQL error code', () => {
+    // given another customer's order requested over GraphQL
+    const notFound = new CommerceGraphQlError([{ message: 'Order not found', extensions: { code: 'NOT_FOUND' } }]);
+
+    // when / then
+    expect(responseStatus(notFound)).toBe(404);
+    expect(retryServerErrors(0, notFound)).toBe(false);
+    expect(responseStatus(new CommerceGraphQlError([{ message: 'boom', extensions: { code: 'INTERNAL_ERROR' } }]))).toBeUndefined();
   });
 });

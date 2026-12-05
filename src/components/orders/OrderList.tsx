@@ -121,7 +121,7 @@ export function OrderList() {
             
             <div className="mb-3">
               <p className="font-medium text-slate-900" data-testid={`order-total-${order.id}`}>Total: {formatMoney(order.totalAmount)}</p>
-              <p className="text-sm text-slate-600" data-testid={`order-items-count-${order.id}`}>{formatCount(order.items.length, 'item')}</p>
+              <p className="text-sm text-slate-600" data-testid={`order-items-count-${order.id}`}>{formatCount(order.items.reduce((units, item) => units + item.quantity, 0), 'item')}</p>
             </div>
             
             <Link 

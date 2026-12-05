@@ -246,6 +246,22 @@ describe('ProductSearch', () => {
     expect(productSearch.search).toHaveBeenCalledTimes(1);
   });
 
+  it('settles the result count after a rejected price range', async () => {
+    // given
+    vi.mocked(productSearch.search).mockRejectedValue(Object.assign(new Error('Bad Request'), {
+      isAxiosError: true,
+      response: { status: 400, data: { minPrice: 'must not be greater than maxPrice' } },
+    }));
+
+    // when
+    renderAt('/products?minPrice=100&maxPrice=10');
+
+    // then
+    await screen.findByRole('alert');
+    expect(screen.getByTestId('products-count-summary')).toHaveTextContent('Fix the filters to search');
+    expect(screen.queryByTestId('products-categories-empty')).not.toBeInTheDocument();
+  });
+
   it('reports other failures', async () => {
     vi.mocked(productSearch.search).mockRejectedValue(Object.assign(new Error('Server'), { isAxiosError: true, response: { status: 404 } }));
     renderAt();
