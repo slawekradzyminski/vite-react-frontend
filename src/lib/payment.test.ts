@@ -12,6 +12,7 @@ import {
   isLuhnValid,
   newIdempotencyKey,
   orderAmountDue,
+  orderCardLine,
   parseExpiry,
   pointsError,
   pointsValue,
@@ -196,5 +197,18 @@ describe('orderAmountDue', () => {
     expect(orderAmountDue({ amountDue: 12.5, totalAmount: 40 })).toBe(12.5);
     expect(orderAmountDue({ amountDue: 0, totalAmount: 40 })).toBe(0);
     expect(orderAmountDue({ amountDue: null, totalAmount: 40 })).toBe(40);
+  });
+});
+
+describe('orderCardLine', () => {
+  it('shows the amount still due only while the order is pending', () => {
+    // given a $19.99 order of which a gift card paid $10.00
+    const order = { amountDue: 9.99, totalAmount: 19.99 };
+
+    // when / then
+    expect(orderCardLine({ ...order, status: 'PENDING' })).toEqual({ label: 'Amount due', amount: 9.99 });
+    expect(orderCardLine({ ...order, status: 'PAID' })).toEqual({ label: 'Paid by card', amount: 9.99 });
+    expect(orderCardLine({ ...order, status: 'DELIVERED' })).toEqual({ label: 'Paid by card', amount: 9.99 });
+    expect(orderCardLine({ ...order, status: 'CANCELLED' })).toEqual({ label: 'Amount due', amount: 0 });
   });
 });

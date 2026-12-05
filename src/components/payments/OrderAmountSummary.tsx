@@ -1,12 +1,14 @@
 import type { Order } from '../../types/order';
 import { useMoney } from '../../hooks/useMoney';
-import { formatPoints, orderAmountDue } from '../../lib/payment';
+import { formatPoints, orderCardLine } from '../../lib/payment';
 
 export function OrderAmountSummary({ order }: { order: Order }) {
   const { formatMoney } = useMoney();
   const hasTax = order.taxAmount != null && order.taxAmount > 0;
   const giftCard = order.giftCardAmount ?? 0;
   const points = order.pointsAmount ?? 0;
+  // A paid order has nothing left to pay and a cancelled one never will (explore finding C11/C13).
+  const cardLine = orderCardLine(order);
   return (
     <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 text-sm" data-testid="payment-order-summary">
       <dt className="text-slate-600">Order #{order.id} total</dt>
@@ -31,8 +33,8 @@ export function OrderAmountSummary({ order }: { order: Order }) {
           <dd className="text-right text-emerald-700" data-testid="payment-order-points">−{formatMoney(points)}</dd>
         </>
       )}
-      <dt className="border-t border-stone-200 pt-2 font-semibold text-slate-950">Amount due</dt>
-      <dd className="border-t border-stone-200 pt-2 text-right text-lg font-bold text-slate-950" data-testid="payment-order-amount-due">{formatMoney(orderAmountDue(order))}</dd>
+      <dt className="border-t border-stone-200 pt-2 font-semibold text-slate-950" data-testid="payment-order-amount-due-label">{cardLine.label}</dt>
+      <dd className="border-t border-stone-200 pt-2 text-right text-lg font-bold text-slate-950" data-testid="payment-order-amount-due">{formatMoney(cardLine.amount)}</dd>
     </dl>
   );
 }

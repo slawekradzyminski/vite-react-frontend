@@ -140,3 +140,13 @@ export function pointsError(raw: string, balance: number): string | null {
 export function orderAmountDue(order: Pick<Order, 'amountDue' | 'totalAmount'>) {
   return order.amountDue ?? order.totalAmount;
 }
+
+/**
+ * The card part of an order, labelled for its status: still due while PENDING, nothing for a
+ * CANCELLED order, and what the card paid once the order is paid.
+ */
+export function orderCardLine(order: Pick<Order, 'amountDue' | 'totalAmount' | 'status'>) {
+  if (order.status === 'PENDING') return { label: 'Amount due', amount: orderAmountDue(order) };
+  if (order.status === 'CANCELLED') return { label: 'Amount due', amount: 0 };
+  return { label: 'Paid by card', amount: orderAmountDue(order) };
+}

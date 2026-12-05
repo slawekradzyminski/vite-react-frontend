@@ -9,7 +9,8 @@ import type { Shipment } from '../../types/commerce';
 
 vi.mock('../../lib/api', () => ({
   warehouse: { parcels: vi.fn() },
-  returns: { create: vi.fn() },
+  returns: { create: vi.fn(), mine: vi.fn() },
+  currencies: { list: vi.fn() },
   tracking: { byNumber: vi.fn() },
 }));
 
@@ -31,7 +32,10 @@ const parcel = (overrides: Partial<Shipment> = {}): Shipment => ({
 const parcels = (...list: Shipment[]) => vi.mocked(warehouse.parcels).mockResolvedValue({ data: list } as never);
 
 describe('OrderFulfilment', () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(returns.mine).mockResolvedValue({ data: { content: [] } } as never);
+  });
 
   it('says the order is not released when warehouse-service lists no parcels', async () => {
     parcels();
@@ -158,5 +162,45 @@ describe('OrderFulfilment', () => {
 
     expect(await screen.findByTestId('order-return-error')).toHaveTextContent('The 30-day return window has passed');
     expect(screen.getByTestId('order-return-form')).toBeInTheDocument();
+  });
+
+  it('lists the order\'s returns and offers no form once every unit is in a return', async () => {
+    // given: Phone x1 refunded in return #3; Cable x2 requested in return #4; a return of another order
+    parcels(parcel({ id: 7, status: 'DELIVERED' }));
+    vi.mocked(returns.mine).mockResolvedValue({ data: { content: [
+      { id: 3, orderId: 57, status: 'REFUNDED', refundAmount: 100, estimatedRefund: 100, items: [{ productId: 3, productName: 'Phone', quantity: 1 }] },
+      { id: 4, orderId: 57, status: 'REQUESTED', estimatedRefund: 40, items: [{ productId: 4, productName: 'Cable', quantity: 2 }] },
+      { id: 9, orderId: 99, status: 'REQUESTED', estimatedRefund: 5, items: [{ productId: 3, productName: 'Phone', quantity: 1 }] },
+    ] } } as never);
+
+    // when
+    renderWithProviders(<OrderFulfilment order={order('DELIVERED', undefined, 57)} />);
+
+    // then
+    expect(await screen.findByTestId('order-return-refund-3')).toHaveTextContent('Refunded $100.00');
+    expect(screen.getByTestId('order-return-status-4')).toHaveTextContent(/requested/i);
+    expect(screen.getByTestId('order-return-refund-4')).toHaveTextContent('Estimated refund $40.00');
+    expect(screen.queryByTestId('order-return-9')).not.toBeInTheDocument();
+    expect(screen.getByTestId('order-return-none-left')).toBeInTheDocument();
+    expect(screen.queryByTestId('order-return-open')).not.toBeInTheDocument();
+  });
+
+  it('offers only the units no other return holds; a rejected return frees its units', async () => {
+    // given: Phone x1 in a pending return, Cable x2 in a rejected one
+    parcels(parcel({ id: 7, status: 'DELIVERED' }));
+    vi.mocked(returns.mine).mockResolvedValue({ data: { content: [
+      { id: 5, orderId: 58, status: 'APPROVED', estimatedRefund: 100, items: [{ productId: 3, productName: 'Phone', quantity: 1 }] },
+      { id: 6, orderId: 58, status: 'REJECTED', estimatedRefund: 40, items: [{ productId: 4, productName: 'Cable', quantity: 2 }] },
+    ] } } as never);
+    renderWithProviders(<OrderFulfilment order={order('DELIVERED', undefined, 58)} />);
+
+    // when
+    await userEvent.click(await screen.findByTestId('order-return-open'));
+
+    // then
+    expect(screen.queryByTestId('order-return-line-3')).not.toBeInTheDocument();
+    expect(screen.getByTestId('order-return-line-4')).toHaveTextContent('(bought 2, 2 returnable)');
+    expect(screen.getByTestId('order-return-qty-4')).toHaveAttribute('max', '2');
+    expect(screen.getByTestId('order-return-refund-6')).toHaveTextContent('No refund');
   });
 });

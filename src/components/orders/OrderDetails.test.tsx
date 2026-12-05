@@ -10,6 +10,7 @@ import { ToastContext } from '../../hooks/useToast';
 import { AxiosError, type AxiosResponse } from 'axios';
 import type { Order } from '../../types/order';
 import type { User } from '../../types/auth';
+import { CommerceGraphQlError } from '../../lib/commerceGraphql';
 
 function createAuthResponse(overrides: Partial<User> = {}): AxiosResponse<User> {
   const baseUser: User = {
@@ -136,6 +137,19 @@ describe('OrderDetails', () => {
 
     afterEach(() => {
       vi.useRealTimers();
+    });
+
+    it('shows "Order not found" at once when GraphQL says the order is not found', async () => {
+      // given another customer's order over GraphQL, with retries on as in the app
+      queryClient = new QueryClient();
+      vi.mocked(orders.getOrderById).mockRejectedValueOnce(new CommerceGraphQlError([{ message: 'Order not found', extensions: { code: 'NOT_FOUND' } }]));
+
+      // when
+      renderWithProviders();
+
+      // then
+      expect(await screen.findByTestId('order-details-not-found')).toBeInTheDocument();
+      expect(orders.getOrderById).toHaveBeenCalledTimes(1);
     });
 
     it('shows "Order not found" for a 404', async () => {
@@ -293,6 +307,46 @@ describe('OrderDetails', () => {
       expect(screen.getByText('Test City, Test State 12345')).toBeInTheDocument();
       expect(screen.getByText('Test Country')).toBeInTheDocument();
     });
+  });
+
+  it('reconciles the total with the gift card, points and card amount', async () => {
+    // given a $19.99 order: gift card $10.00, 100 points $1.00, $8.99 paid by card
+    vi.mocked(orders.getOrderById).mockResolvedValueOnce(createOrderResponse({
+      status: 'PAID', totalAmount: 19.99, giftCardCode: 'GC-AAAA-BBBB-CCCC', giftCardAmount: 10,
+      pointsRedeemed: 100, pointsAmount: 1, amountDue: 8.99,
+    }));
+
+    // when
+    renderWithProviders();
+
+    // then
+    expect(await screen.findByTestId('order-details-gift-card')).toHaveTextContent('−$10.00');
+    expect(screen.getByTestId('order-details-tenders')).toHaveTextContent('Gift card GC-AAAA-BBBB-CCCC');
+    expect(screen.getByTestId('order-details-points')).toHaveTextContent('−$1.00');
+    expect(screen.getByTestId('order-details-card-label')).toHaveTextContent('Paid by card');
+    expect(screen.getByTestId('order-details-card-amount')).toHaveTextContent('$8.99');
+  });
+
+  it('shows no tender lines for an order paid fully by card', async () => {
+    // given / when
+    renderWithProviders();
+
+    // then
+    await screen.findByTestId('order-details-total');
+    expect(screen.queryByTestId('order-details-tenders')).not.toBeInTheDocument();
+  });
+
+  it('offers neither cancel nor pay while a card payment is processing', async () => {
+    // given a PENDING order whose latest payment is still PROCESSING
+    vi.mocked(payments.forOrder).mockResolvedValueOnce({ data: [{ id: 'p1', orderId: 1, status: 'PROCESSING', amount: 39.98, currency: 'USD', refundedAmount: 0, cardBrand: 'VISA', cardLast4: '0077', createdAt: '2023-01-01T12:00:00Z' }] } as never);
+
+    // when
+    renderWithProviders();
+
+    // then
+    expect(await screen.findByTestId('order-payment-processing')).toBeInTheDocument();
+    expect(screen.queryByTestId('order-details-cancel-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('order-payment-pay-now')).not.toBeInTheDocument();
   });
 
   it('shows cancel button for pending orders', async () => {
