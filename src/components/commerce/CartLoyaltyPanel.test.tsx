@@ -122,4 +122,35 @@ describe('CartLoyaltyPanel', () => {
     expect(await screen.findByTestId('cart-loyalty-unavailable')).toBeInTheDocument();
     expect(screen.queryByTestId('cart-loyalty-form')).not.toBeInTheDocument();
   });
+
+  it('says when a gift card covering the total leaves the applied points unused', async () => {
+    // given 100 points applied before a gift card that covers the whole $19.99
+    vi.mocked(cartTenders.removePoints).mockResolvedValue(ok({}));
+    const cart = { giftCardCode: 'GC-AAAA', giftCardAmount: 19.99, pointsRedeemed: 0, pointsAmount: 0, amountDue: 0 };
+
+    // when
+    renderWithRoute(<CartLoyaltyPanel cart={cart} />);
+
+    // then
+    expect(await screen.findByTestId('cart-loyalty-unused-message')).toHaveTextContent('the gift card already covers the total');
+    expect(screen.queryByTestId('cart-loyalty-form')).not.toBeInTheDocument();
+
+    // when
+    await userEvent.click(screen.getByTestId('cart-loyalty-remove'));
+
+    // then
+    expect(cartTenders.removePoints).toHaveBeenCalled();
+  });
+
+  it('offers no redemption when nothing is left to pay', async () => {
+    // given a gift card that covers the total and no points applied
+    const cart = { giftCardCode: 'GC-AAAA', giftCardAmount: 19.99, amountDue: 0 };
+
+    // when
+    renderWithRoute(<CartLoyaltyPanel cart={cart} />);
+
+    // then
+    expect(await screen.findByTestId('cart-loyalty-nothing-due')).toBeInTheDocument();
+    expect(screen.queryByTestId('cart-loyalty-form')).not.toBeInTheDocument();
+  });
 });

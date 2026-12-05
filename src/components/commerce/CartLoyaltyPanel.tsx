@@ -43,6 +43,10 @@ export function CartLoyaltyPanel({ cart }: { cart?: CartWithCoupon }) {
   const balance = account.data?.data?.balance ?? 0;
   const redeemable = Math.floor(balance / POINTS_PER_UNIT) * POINTS_PER_UNIT;
   const redeemed = cart?.pointsRedeemed ?? 0;
+  // Points stay applied when a gift card already covers the total: the backend redeems none of
+  // them (the gift card pays first), so say so instead of silently dropping the points line.
+  const appliedButUnused = redeemed === 0 && cart?.pointsAmount != null;
+  const nothingLeftToPay = cart?.amountDue === 0;
   const validation = pointsError(points, balance);
   const parsed = Number(points);
   const canApply = points.trim() !== '' && validation === null && !apply.isPending;
@@ -64,6 +68,15 @@ export function CartLoyaltyPanel({ cart }: { cart?: CartWithCoupon }) {
           </span>
           <Button variant="outline" size="sm" onClick={() => remove.mutate()} disabled={remove.isPending} data-testid="cart-loyalty-remove">Remove</Button>
         </div>
+      ) : appliedButUnused ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="cart-loyalty-unused">
+          <span className="text-sm text-slate-600" role="status" data-testid="cart-loyalty-unused-message">
+            Your points are not needed: the gift card already covers the total, so no points will be redeemed.
+          </span>
+          <Button variant="outline" size="sm" onClick={() => remove.mutate()} disabled={remove.isPending} data-testid="cart-loyalty-remove">Remove</Button>
+        </div>
+      ) : nothingLeftToPay ? (
+        <p className="mt-2 text-sm text-slate-600" data-testid="cart-loyalty-nothing-due">Nothing is left to pay, so there is nothing to redeem points against.</p>
       ) : !account.isError && redeemable > 0 ? (
         <form
           className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end"
