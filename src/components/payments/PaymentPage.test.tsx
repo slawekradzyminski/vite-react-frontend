@@ -89,12 +89,21 @@ describe('PaymentPage', () => {
     // given
     const processing = paymentFixture({ status: 'PROCESSING', cardLast4: '0077' });
     vi.mocked(payments.create).mockResolvedValue(ok(processing));
-    vi.mocked(payments.get).mockResolvedValueOnce(ok(processing)).mockResolvedValue(ok(paymentFixture({ cardLast4: '0077' })));
+    // The provider settles only after the test has seen the processing state, however slow the runner.
+    let settle!: () => void;
+    const settled = new Promise<void>((resolve) => { settle = resolve; });
+    vi.mocked(payments.get).mockImplementation(async () => {
+      await settled;
+      return ok(paymentFixture({ cardLast4: '0077' }));
+    });
     renderPage();
     // when
     await payWith('4000000000000077');
     // then
     expect(await screen.findByTestId('payment-processing')).toHaveTextContent('Processing…');
+    // when
+    settle();
+    // then
     expect(await screen.findByTestId('payment-success')).toBeInTheDocument();
   });
 
