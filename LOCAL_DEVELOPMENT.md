@@ -84,9 +84,9 @@ Playwright logs in through the API, relies on deterministic Ollama output, and o
 
 ## October 2026 runtime and dependency security maintenance
 
-Use `nvm install && nvm use` to select Node 24.22.1. The manifest requires
-`>=24.22.1 <25`; CI and image publication use that corrected baseline. The Docker
-build stage pins `node:24.22.1-alpine` by its reviewed multi-platform digest.
+Use `nvm install && nvm use` to select Node 24.24.0. The manifest requires
+`>=24.24.0 <25`; CI and image publication use that corrected baseline. The Docker
+build stage pins `node:24.24.0-alpine` by its reviewed multi-platform digest.
 The production container remains nginx and does not run Node.
 
 Vitest/coverage/UI use 4.1.12 and Vite uses a corrected 8.3.x release. Compatible

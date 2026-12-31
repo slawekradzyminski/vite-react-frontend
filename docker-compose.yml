@@ -225,7 +225,7 @@ services:
   postgres-roles:
     # One-shot: gives warehouse-, payment-, notification- and delivery-service their own roles,
     # each limited to its own schema (deploy/postgres/service-roles.sh, copied from awesome-localstack).
-    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    image: postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
     entrypoint: ["bash", "/scripts/service-roles.sh"]
     restart: "no"
     environment:
@@ -248,7 +248,7 @@ services:
   postgres:
     # Disposable tmpfs database for the backend (testdb) and the services' schemas. Small WAL
     # (awesome-localstack's settings): the default 1 GB max_wal_size grows in RAM during an e2e run.
-    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    image: postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
     environment:
       POSTGRES_DB: testdb
       POSTGRES_USER: postgres
@@ -291,7 +291,7 @@ services:
       - my-private-ntwk
 
   gateway:
-    image: nginx:1.31.3-trixie@sha256:5a88c9c45479443d7be2eadc894b4ed0a9801bae03d97a5760ae13b5c2005942
+    image: nginx:1.31.11-trixie@sha256:b7045cf4e8f06ed868be035be6769cf74868104a44c0f137edb65385c9ebbae1
     depends_on:
       frontend:
         condition: service_started
