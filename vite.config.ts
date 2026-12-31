@@ -19,6 +19,9 @@ export default defineVitestConfig(() => ({
     },
     test: {
       globals: true,
+      // Vitest 5 clears mocks before each test by default, which drops the calls modules make
+      // while they are imported (api.ts creates its axios instances then).
+      clearMocks: false,
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       exclude: ['node_modules/**', 'e2e/**'],
